@@ -99,7 +99,7 @@ static void kafka_conf_free(zend_object *object) /* {{{ */
             kafka_conf_callbacks_dtor(&intern->cbs);
             break;
         case KAFKA_TOPIC_CONF:
-            if (intern->u.topic_conf && !intern->is_borrowed) {
+            if (intern->u.topic_conf) {
                 rd_kafka_topic_conf_destroy(intern->u.topic_conf);
             }
             break;
@@ -496,7 +496,7 @@ PHP_METHOD(RdKafka_Conf, get)
 /* }}} */
 
 /* {{{ proto ?TopicConf RdKafka\Conf::getDefaultTopicConf()
-   Returns the default topic conf embedded in this Conf, or null if none exists. */
+   Returns a copy of the default topic conf embedded in this Conf, or null if none exists. */
 PHP_METHOD(RdKafka_Conf, getDefaultTopicConf)
 {
     kafka_conf_object *intern;
@@ -520,8 +520,15 @@ PHP_METHOD(RdKafka_Conf, getDefaultTopicConf)
     object_init_ex(return_value, ce_kafka_topic_conf);
     topic_intern = Z_RDKAFKA_P(kafka_conf_object, return_value);
     topic_intern->type = KAFKA_TOPIC_CONF;
-    topic_intern->is_borrowed = 1;
-    topic_intern->u.topic_conf = topic_conf;
+    /* librdkafka returns the Conf's own topic conf, which callers may modify
+     * in place but which is freed with the Conf or by the next
+     * rd_kafka_conf_set_default_topic_conf(). Returning it directly would let
+     * the PHP object outlive that memory, so return a copy instead. This
+     * departs from librdkafka: changes to the copy do not reach the Conf.
+     * Holding a reference to the parent Conf (as the metadata objects do)
+     * would keep the live view, but only becomes fully safe once the
+     * deprecated setDefaultTopicConf() is removed. */
+    topic_intern->u.topic_conf = rd_kafka_topic_conf_dup(topic_conf);
 }
 /* }}} */
 
