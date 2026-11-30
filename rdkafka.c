@@ -47,8 +47,8 @@
 #   error "PHP version 8.1.0 or greater required"
 #endif
 
-#if RD_KAFKA_VERSION < 0x010503ff
-#	error librdkafka version 1.5.3 or greater required
+#if RD_KAFKA_VERSION < 0x010600ff
+#	error librdkafka version 1.6.0 or greater required
 #endif
 
 enum {

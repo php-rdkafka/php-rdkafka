@@ -40,11 +40,11 @@ https://arnaud-lb.github.io/php-rdkafka-doc/phpdoc/rdkafka.setup.html
 
 7.x requires **PHP >= 8.1** and **librdkafka >= 1.6.0** (enforced at `configure` time; a build against an older librdkafka fails with `librdkafka version 1.6.0 or greater required`).
 
-The test matrix builds and tests against librdkafka v1.6.1, v1.9.2, v2.6.0, and v2.14.1 (the v1.6.1 job exercises the floor), plus a non-blocking experimental build against librdkafka `master`. librdkafka 1.5.3, the previous floor, was the last release in the 1.5.x line (released 2020-12-09); librdkafka does not maintain long-term branches per minor version, so it received zero fixes after development moved on to 1.6.0.
+The test matrix builds and tests against librdkafka v1.6.0, v1.9.2, v2.6.0, and v2.14.1 (the v1.6.0 job exercises the floor), plus a non-blocking experimental build against librdkafka `master`. librdkafka 1.5.3, the previous floor, was the last release in the 1.5.x line (released 2020-12-09); librdkafka does not maintain long-term branches per minor version, so it received zero fixes after development moved on to 1.6.0.
 
 ### What your distro likely ships
 
-If you're relying on your OS's packaged `librdkafka` rather than building it yourself or installing from Confluent's repositories, check the version against the floor above. As of this writing:
+If you're relying on your OS's packaged `librdkafka` rather than building it yourself or installing from Confluent's repositories, check the version against the floor above. As of September 2026:
 
 | Distro | librdkafka | Meets the 1.6.0 floor? |
 |---|---|---|
@@ -65,7 +65,7 @@ If you're relying on your OS's packaged `librdkafka` rather than building it you
 
 Source: [repology.org](https://repology.org/project/librdkafka/versions). If your distro ships a version below the floor, you'll need to install librdkafka from [Confluent's repositories](https://github.com/confluentinc/librdkafka#installation), build it from source, or use a container image with a newer version.
 
-Debian 11's stock package (1.6.0) sits exactly at the `configure`-enforced floor, one patch release below the v1.6.1 CI actually builds and tests. Debian 11's own free LTS support ended 2026-08-31; further updates require Debian's paid ELTS program.
+Debian 11's free LTS support ended 2026-08-31; further updates require Debian's paid ELTS program.
 
 ## Examples
 
