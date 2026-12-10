@@ -72,15 +72,15 @@ jobs:
               - php: '8.3.0'
                 librdkafka: 'v1.9.2'
 
-              # librdkafka 1.7.0
+              # librdkafka 1.6.0 (floor)
               - php: '8.6.0'
-                librdkafka: 'v1.7.0'
+                librdkafka: 'v1.6.0'
               - php: '8.5.0'
-                librdkafka: 'v1.7.0'
+                librdkafka: 'v1.6.0'
               - php: '8.4.0'
-                librdkafka: 'v1.7.0'
+                librdkafka: 'v1.6.0'
               - php: '8.3.0'
-                librdkafka: 'v1.7.0'
+                librdkafka: 'v1.6.0'
 
               # librdkafka master (experimental, does not block PRs)
               - php: '8.6.0'
