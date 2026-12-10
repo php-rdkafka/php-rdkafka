@@ -2,9 +2,9 @@
 
 ## Summary of changes
 
-**Minimum requirements raised.** PHP 7.x is no longer supported; PHP 8.1 or later is required. librdkafka 1.5.3 or later is required (previously 1.0.0).
+**Minimum requirements raised.** PHP 7.x is no longer supported; PHP 8.1 or later is required. librdkafka 1.6.0 or later is required (previously 1.0.0).
 
-**Compile-time feature flags removed.** Several methods were previously compiled in only when the installed librdkafka was new enough to support them (guarded by `#ifdef HAS_RD_KAFKA_OAUTHBEARER`, `HAS_RD_KAFKA_TRANSACTIONS`, `HAS_RD_KAFKA_PURGE`, `HAS_RD_KAFKA_CONTROLLERID`, `HAVE_RD_KAFKA_MESSAGE_HEADERS`). Because the minimum librdkafka is now 1.5.3, which provides all of these features, the guards have been removed and the methods are always available.
+**Compile-time feature flags removed.** Several methods were previously compiled in only when the installed librdkafka was new enough to support them (guarded by `#ifdef HAS_RD_KAFKA_OAUTHBEARER`, `HAS_RD_KAFKA_TRANSACTIONS`, `HAS_RD_KAFKA_PURGE`, `HAS_RD_KAFKA_CONTROLLERID`, `HAVE_RD_KAFKA_MESSAGE_HEADERS`). Because the minimum librdkafka is now 1.6.0, which provides all of these features, the guards have been removed and the methods are always available.
 
 **High-level consumer polling corrected.** `KafkaConsumer::poll()` was removed. Use `KafkaConsumer::consume()` to service callbacks, and handle any message or error event it returns. Polling on producers and low-level consumers is unchanged.
 
@@ -83,17 +83,25 @@ $autoOffsetReset = $conf->getDefaultTopicConf()->get('auto.offset.reset');  // t
 Note: This behavior existed in php-rdkafka 6.x but was not well-documented. Tests or debugging code that relied on dump() containing topic-level properties will need to be updated.
 Refer to librdkafka CONFIGURATION.md (https://github.com/confluentinc/librdkafka/blob/master/CONFIGURATION.md) to determine which properties are topic-level (marked with * in the C/P column) vs global.
 
+### Conf::getDefaultTopicConf() returns a copy
+
+`Conf::getDefaultTopicConf()` returns a copy of the default topic configuration. Changes made to the returned `TopicConf` do not affect the `Conf`, and a copy does not reflect later changes to the `Conf`. To change a topic-level property, call `Conf::set()` on the `Conf`:
+
+```php
+$conf->set('auto.offset.reset', 'earliest');
+```
+
 ### PHP 8.1 now required
 
 php-rdkafka 7.x requires PHP 8.1 or later. PHP 7.x is no longer supported.
 
-### librdkafka 1.5.3 now required
+### librdkafka 1.6.0 now required
 
-librdkafka 1.5.3 is the new minimum. Versions older than 1.5.3 are not supported.
+librdkafka 1.6.0 is the new minimum. Versions older than 1.6.0 are not supported.
 
 ### Previously conditional methods are now always available
 
-The following methods were only compiled in when the build-time librdkafka was sufficiently new. They are now unconditionally available (librdkafka 1.5.3 supports all of them):
+The following methods were only compiled in when the build-time librdkafka was sufficiently new. They are now unconditionally available (librdkafka 1.6.0 supports all of them):
 
 | Class | Method |
 |-------|--------|
