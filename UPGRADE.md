@@ -6,8 +6,6 @@
 
 **Compile-time feature flags removed.** Several methods were previously compiled in only when the installed librdkafka was new enough to support them (guarded by `#ifdef HAS_RD_KAFKA_OAUTHBEARER`, `HAS_RD_KAFKA_TRANSACTIONS`, `HAS_RD_KAFKA_PURGE`, `HAS_RD_KAFKA_CONTROLLERID`, `HAVE_RD_KAFKA_MESSAGE_HEADERS`). Because the minimum librdkafka is now 1.6.0, which provides all of these features, the guards have been removed and the methods are always available.
 
-**High-level consumer polling corrected.** `KafkaConsumer::poll()` was removed. Use `KafkaConsumer::consume()` to service callbacks, and handle any message or error event it returns. Polling on producers and low-level consumers is unchanged.
-
 **New methods on `KafkaConsumer`.** The high-level consumer gained `oauthbearerSetToken()` and `oauthbearerSetTokenFailure()`, and now supports SASL/SSL OAUTHBEARER authentication end-to-end.
 
 **Internal fixes.** A missing `zend_restore_error_handling()` call in the KafkaConsumer error path was corrected. Several internal type mismatches were fixed.
@@ -115,20 +113,6 @@ The following methods were only compiled in when the build-time librdkafka was s
 
 If your code checked `method_exists()` before calling any of these, those guards can be removed.
 
-### `KafkaConsumer::poll()` was removed
-
-`KafkaConsumer::poll()` was added during the 7.0 alpha, but it could terminate the process when a fetched record was ready. Use `consume()` to service callbacks, and handle any returned message or error event:
-
-```php
-$message = $consumer->consume($timeoutMs);
-
-if ($message !== null) {
-    // Handle the message or error event.
-}
-```
-
-`RdKafka::poll()` remains available on producers and low-level consumers.
-
 ### New OAUTHBEARER methods on `KafkaConsumer`
 
 `RdKafka\KafkaConsumer` gained two new methods:
@@ -137,6 +121,10 @@ if ($message !== null) {
 KafkaConsumer::oauthbearerSetToken(string $token_value, int $lifetime_ms, string $principal_name, array $extensions = []): void
 KafkaConsumer::oauthbearerSetTokenFailure(string $error): void
 ```
+
+`KafkaConsumer::consume()` services the token refresh callback, along with the other callbacks forwarded to the consumer queue. Handle any message or error event it returns.
+
+7.0.0alpha1 also added `KafkaConsumer::poll()` for this purpose. It has since been removed because it could abort the process when a fetched record was ready; code written against the alpha should call `consume()` instead.
 
 ### `RdKafka::setLogger()` and `rd_kafka_errno2err()` are deprecated
 
