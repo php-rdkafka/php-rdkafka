@@ -20,7 +20,7 @@ function getTopics() {
     $conf = new RdKafka\Conf();
     $conf->set('metadata.broker.list', getenv('TEST_KAFKA_BROKERS'));
 
-    $topicName = sprintf("test_rdkafka_%s", uniqid());
+    $topicName = sprintf("test_rdkafka_%s", bin2hex(random_bytes(8)));
 
     // Seed the topic so the metadata below lists at least one topic,
     // regardless of which tests ran before this one

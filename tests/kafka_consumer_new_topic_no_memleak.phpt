@@ -9,7 +9,7 @@ require __DIR__ . '/helpers/integration-tests-check.php';
 
 for ($i = 0; $i < 5; $i++) {
     $conf = new RdKafka\Conf();
-    $conf->set('group.id', sprintf('test_new_topic_memleak_%s', uniqid()));
+    $conf->set('group.id', sprintf('test_new_topic_memleak_%s', bin2hex(random_bytes(8))));
     $conf->set('metadata.broker.list', getenv('TEST_KAFKA_BROKERS'));
     $conf->setLogCb(function () {});
 
