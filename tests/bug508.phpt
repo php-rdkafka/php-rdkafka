@@ -7,7 +7,7 @@ require __DIR__ . '/helpers/integration-tests-check.php';
 <?php
 require __DIR__ . '/helpers/integration-tests-check.php';
 
-$topicName = sprintf("test_rdkafka_%s", uniqid());
+$topicName = sprintf("test_rdkafka_%s", bin2hex(random_bytes(8)));
 
 $conf = new RdKafka\Conf();
 $conf->set('metadata.broker.list', getenv('TEST_KAFKA_BROKERS'));
