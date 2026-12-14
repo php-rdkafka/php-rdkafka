@@ -7,7 +7,7 @@ require __DIR__ . '/helpers/integration-tests-check.php';
 <?php
 require __DIR__ . '/helpers/integration-tests-check.php';
 
-$topic = sprintf('test_rdkafka_%s', uniqid());
+$topic = sprintf('test_rdkafka_%s', bin2hex(random_bytes(8)));
 
 // Seed the topic so it exists on the broker
 $conf = new RdKafka\Conf();
@@ -28,7 +28,7 @@ unset($producer);
 
 // Subscribe at latest — no new messages, so consume() should return null
 $conf = new RdKafka\Conf();
-$conf->set('group.id', sprintf('test_rdkafka_%s', uniqid()));
+$conf->set('group.id', sprintf('test_rdkafka_%s', bin2hex(random_bytes(8))));
 $conf->set('metadata.broker.list', getenv('TEST_KAFKA_BROKERS'));
 $conf->set('auto.offset.reset', 'latest');
 $conf->setLogCb(function () {});

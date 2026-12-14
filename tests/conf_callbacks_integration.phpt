@@ -13,7 +13,7 @@ $conf->set('metadata.broker.list', getenv('TEST_KAFKA_BROKERS'));
 
 $producer = new RdKafka\Producer($conf);
 
-$topicName = sprintf("test_rdkafka_%s", uniqid());
+$topicName = sprintf("test_rdkafka_%s", bin2hex(random_bytes(8)));
 $topic = $producer->newTopic($topicName);
 
 for ($i = 0; $i < 10; $i++) {
@@ -29,7 +29,7 @@ $conf = new RdKafka\Conf();
 
 $conf->set('auto.offset.reset', 'earliest');
 $conf->set('metadata.broker.list', getenv('TEST_KAFKA_BROKERS'));
-$conf->set('group.id', sprintf("test_rdkafka_group_%s", uniqid()));
+$conf->set('group.id', sprintf("test_rdkafka_group_%s", bin2hex(random_bytes(8))));
 $conf->set('statistics.interval.ms', 10);
 $conf->set('enable.partition.eof', 'true');
 $conf->setLogCb(function () {});

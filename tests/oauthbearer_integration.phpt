@@ -55,7 +55,7 @@ $conf->setOauthbearerTokenRefreshCb(function ($producer) {
 });
 $producer = new \RdKafka\Producer($conf);
 $producer->poll(0);
-$topicName = sprintf("test_rdkafka_%s", uniqid());
+$topicName = sprintf("test_rdkafka_%s", bin2hex(random_bytes(8)));
 $topic = $producer->newTopic($topicName);
 
 try {
@@ -74,7 +74,7 @@ $conf->setOauthbearerTokenRefreshCb(function ($producer) {
 });
 $producer = new \RdKafka\Producer($conf);
 $producer->poll(0);
-$topicName = sprintf("test_rdkafka_%s", uniqid());
+$topicName = sprintf("test_rdkafka_%s", bin2hex(random_bytes(8)));
 $topic = $producer->newTopic($topicName);
 try {
     $producer->getMetadata(false, $topic, 10*1000);
@@ -88,7 +88,7 @@ $conf->setOauthbearerTokenRefreshCb(function ($producer) {});
 $producer = new \RdKafka\Producer($conf);
 $token = generateJws();
 $producer->oauthbearerSetToken($token['value'], $token['expiryMs'], $token['principal']);
-$topicName = sprintf("test_rdkafka_%s", uniqid());
+$topicName = sprintf("test_rdkafka_%s", bin2hex(random_bytes(8)));
 $topic = $producer->newTopic($topicName);
 try {
     $producer->getMetadata(false, $topic, 10*1000);
@@ -129,7 +129,7 @@ $conf->setErrorCb($printError);
 $producer = new \RdKafka\Producer($conf);
 $token = generateJws('not-required-scope');
 $producer->oauthbearerSetToken($token['value'], $token['expiryMs'], $token['principal']);
-$topicName = sprintf("test_rdkafka_%s", uniqid());
+$topicName = sprintf("test_rdkafka_%s", bin2hex(random_bytes(8)));
 $topic = $producer->newTopic($topicName);
 try {
     $producer->getMetadata(false, $topic, 10*1000);
