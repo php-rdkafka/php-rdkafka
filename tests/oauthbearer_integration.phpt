@@ -42,9 +42,10 @@ $conf->set('security.protocol', 'SASL_PLAINTEXT');
 $conf->set('sasl.mechanisms', 'OAUTHBEARER');
 $conf->set('sasl.oauthbearer.config', 'principal=admin');
 $conf->setLogCb(function ($kafka, $level, $facility, $message) {});
-$conf->setErrorCb(function ($producer, $err, $errstr) {
+$printError = function ($producer, $err, $errstr) {
     printf("%s: %s\n", rd_kafka_err2str($err), $errstr);
-});
+};
+$conf->setErrorCb($printError);
 
 // Test that refresh token with setting token accurately will succeed when getting metadata
 $conf->setOauthbearerTokenRefreshCb(function ($producer) {
@@ -98,6 +99,16 @@ try {
 }
 
 // Test that token refresh is called after token expires
+// The refresh callback does not set a new token, so the token expires. Brokers
+// that limit the session to the token lifetime (Kafka 3.x) make librdkafka
+// reauthenticate, which fails once the token has expired. Those errors are
+// expected here.
+$conf->setErrorCb(function ($producer, $err, $errstr) use ($printError) {
+    if ($err === RD_KAFKA_RESP_ERR__AUTHENTICATION || $err === RD_KAFKA_RESP_ERR__ALL_BROKERS_DOWN) {
+        return;
+    }
+    $printError($producer, $err, $errstr);
+});
 $conf->setOauthbearerTokenRefreshCb(function ($producer) {
     echo "Refreshing token\n";
 });
@@ -112,6 +123,7 @@ echo "Polled without refresh\n";
 sleep(4);
 $producer->poll(0);
 echo "Polled with refresh\n";
+$conf->setErrorCb($printError);
 
 // Test that tokens without required scope fail
 $producer = new \RdKafka\Producer($conf);
