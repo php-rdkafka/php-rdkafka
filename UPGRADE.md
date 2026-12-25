@@ -89,6 +89,14 @@ Refer to librdkafka CONFIGURATION.md (https://github.com/confluentinc/librdkafka
 $conf->set('auto.offset.reset', 'earliest');
 ```
 
+### Invalid arguments throw exceptions
+
+Check callers that rely on invalid values being converted or truncated. These arguments now throw exceptions:
+
+- A topic partition list containing anything other than `RdKafka\TopicPartition` objects throws a `TypeError`. So does a `KafkaConsumer::commit()` or `commitAsync()` argument that is not a `Message`, an array or `null`.
+- A null byte in a topic name, configuration name or value, broker list, consumer group metadata ID, or OAUTHBEARER token, principal or extension throws a `ValueError` instead of the string being cut short at that byte. Committing a `Message` whose `topic_name` contains a null byte throws an `RdKafka\Exception`.
+- `oauthbearerSetToken()` throws an `InvalidArgumentException` when `$lifetime_ms` is an empty, non-numeric or out-of-range string, or an infinite, NaN or out-of-range float. Types other than int, float or string throw a `TypeError`.
+
 ### PHP 8.1 now required
 
 php-rdkafka 7.x requires PHP 8.1 or later. PHP 7.x is no longer supported.
@@ -118,7 +126,7 @@ If your code checked `method_exists()` before calling any of these, those guards
 `RdKafka\KafkaConsumer` gained two new methods:
 
 ```php
-KafkaConsumer::oauthbearerSetToken(string $token_value, int $lifetime_ms, string $principal_name, array $extensions = []): void
+KafkaConsumer::oauthbearerSetToken(string $token_value, int|float|string $lifetime_ms, string $principal_name, array $extensions = []): void
 KafkaConsumer::oauthbearerSetTokenFailure(string $error): void
 ```
 
