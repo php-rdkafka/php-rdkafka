@@ -709,9 +709,12 @@ void kafka_topic_description_to_zval(zval *return_value, const rd_kafka_TopicDes
     const rd_kafka_error_t *error;
     const rd_kafka_Uuid_t *topic_id;
     const rd_kafka_TopicPartitionInfo_t **partitions;
+    const rd_kafka_AclOperation_t *authorized_operations;
     size_t partition_cnt;
+    size_t authorized_operation_cnt;
     size_t i;
     zval partitions_zv;
+    zval authorized_operations_zv;
 
     if (object_init_ex(return_value, ce_kafka_topic_description) != SUCCESS) {
         zend_throw_exception(ce_kafka_exception, "Failed to create TopicDescription", 0);
@@ -766,6 +769,19 @@ void kafka_topic_description_to_zval(zval *return_value, const rd_kafka_TopicDes
     }
     zend_update_property(NULL, Z_OBJ_P(return_value), "partitions", sizeof("partitions") - 1, &partitions_zv);
     zval_ptr_dtor(&partitions_zv);
+
+    /* NULL unless requested with AdminOptions::setIncludeAuthorizedOperations() */
+    authorized_operations = rd_kafka_TopicDescription_authorized_operations(topicdesc, &authorized_operation_cnt);
+    if (authorized_operations) {
+        array_init_size(&authorized_operations_zv, authorized_operation_cnt);
+        for (i = 0; i < authorized_operation_cnt; i++) {
+            add_next_index_long(&authorized_operations_zv, authorized_operations[i]);
+        }
+        zend_update_property(NULL, Z_OBJ_P(return_value), "authorized_operations", sizeof("authorized_operations") - 1, &authorized_operations_zv);
+        zval_ptr_dtor(&authorized_operations_zv);
+    } else {
+        zend_update_property_null(NULL, Z_OBJ_P(return_value), "authorized_operations", sizeof("authorized_operations") - 1);
+    }
 }
 /* }}} */
 
@@ -834,6 +850,21 @@ void kafka_admin_client_minit(INIT_FUNC_ARGS)
     REGISTER_LONG_CONSTANT("RD_KAFKA_ADMIN_OP_DELETERECORDS", RD_KAFKA_ADMIN_OP_DELETERECORDS, CONST_CS | CONST_PERSISTENT);
 #ifdef HAS_RD_KAFKA_DESCRIBE_TOPICS
     REGISTER_LONG_CONSTANT("RD_KAFKA_ADMIN_OP_DESCRIBETOPICS", RD_KAFKA_ADMIN_OP_DESCRIBETOPICS, CONST_CS | CONST_PERSISTENT);
+
+    /* Register RD_KAFKA_ACL_OPERATION_* constants, the values of TopicDescription::$authorized_operations */
+    REGISTER_LONG_CONSTANT("RD_KAFKA_ACL_OPERATION_UNKNOWN", RD_KAFKA_ACL_OPERATION_UNKNOWN, CONST_CS | CONST_PERSISTENT);
+    REGISTER_LONG_CONSTANT("RD_KAFKA_ACL_OPERATION_ANY", RD_KAFKA_ACL_OPERATION_ANY, CONST_CS | CONST_PERSISTENT);
+    REGISTER_LONG_CONSTANT("RD_KAFKA_ACL_OPERATION_ALL", RD_KAFKA_ACL_OPERATION_ALL, CONST_CS | CONST_PERSISTENT);
+    REGISTER_LONG_CONSTANT("RD_KAFKA_ACL_OPERATION_READ", RD_KAFKA_ACL_OPERATION_READ, CONST_CS | CONST_PERSISTENT);
+    REGISTER_LONG_CONSTANT("RD_KAFKA_ACL_OPERATION_WRITE", RD_KAFKA_ACL_OPERATION_WRITE, CONST_CS | CONST_PERSISTENT);
+    REGISTER_LONG_CONSTANT("RD_KAFKA_ACL_OPERATION_CREATE", RD_KAFKA_ACL_OPERATION_CREATE, CONST_CS | CONST_PERSISTENT);
+    REGISTER_LONG_CONSTANT("RD_KAFKA_ACL_OPERATION_DELETE", RD_KAFKA_ACL_OPERATION_DELETE, CONST_CS | CONST_PERSISTENT);
+    REGISTER_LONG_CONSTANT("RD_KAFKA_ACL_OPERATION_ALTER", RD_KAFKA_ACL_OPERATION_ALTER, CONST_CS | CONST_PERSISTENT);
+    REGISTER_LONG_CONSTANT("RD_KAFKA_ACL_OPERATION_DESCRIBE", RD_KAFKA_ACL_OPERATION_DESCRIBE, CONST_CS | CONST_PERSISTENT);
+    REGISTER_LONG_CONSTANT("RD_KAFKA_ACL_OPERATION_CLUSTER_ACTION", RD_KAFKA_ACL_OPERATION_CLUSTER_ACTION, CONST_CS | CONST_PERSISTENT);
+    REGISTER_LONG_CONSTANT("RD_KAFKA_ACL_OPERATION_DESCRIBE_CONFIGS", RD_KAFKA_ACL_OPERATION_DESCRIBE_CONFIGS, CONST_CS | CONST_PERSISTENT);
+    REGISTER_LONG_CONSTANT("RD_KAFKA_ACL_OPERATION_ALTER_CONFIGS", RD_KAFKA_ACL_OPERATION_ALTER_CONFIGS, CONST_CS | CONST_PERSISTENT);
+    REGISTER_LONG_CONSTANT("RD_KAFKA_ACL_OPERATION_IDEMPOTENT_WRITE", RD_KAFKA_ACL_OPERATION_IDEMPOTENT_WRITE, CONST_CS | CONST_PERSISTENT);
 #endif
 }
 /* }}} */
