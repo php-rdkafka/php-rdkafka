@@ -340,19 +340,25 @@ ZEND_METHOD(RdKafka_Admin_NewTopic, __construct)
     zend_long num_partitions;
     zend_long replication_factor;
     kafka_new_topic_object *intern;
+    rd_kafka_NewTopic_t *new_topic;
     char errstr[512];
 
-    if (zend_parse_parameters(ZEND_NUM_ARGS(), "sll", &topic, &topic_len, &num_partitions, &replication_factor) == FAILURE) {
+    if (zend_parse_parameters(ZEND_NUM_ARGS(), "pll", &topic, &topic_len, &num_partitions, &replication_factor) == FAILURE) {
         return;
     }
 
     intern = get_new_topic_object(getThis());
 
-    intern->new_topic = rd_kafka_NewTopic_new(topic, (int)num_partitions, (int)replication_factor, errstr, sizeof(errstr));
-    if (!intern->new_topic) {
+    new_topic = rd_kafka_NewTopic_new(topic, (int)num_partitions, (int)replication_factor, errstr, sizeof(errstr));
+    if (!new_topic) {
         zend_throw_exception(ce_kafka_exception, errstr, 0);
         return;
     }
+
+    if (intern->new_topic) {
+        rd_kafka_NewTopic_destroy(intern->new_topic);
+    }
+    intern->new_topic = new_topic;
 }
 /* }}} */
 
@@ -372,6 +378,7 @@ static int32_t *rdkafka_admin_broker_ids_from_array(zval *zbroker_ids, size_t *o
     broker_ids = ecalloc(broker_cnt, sizeof(int32_t));
 
     ZEND_HASH_FOREACH_VAL(Z_ARRVAL_P(zbroker_ids), zbid) {
+        ZVAL_DEREF(zbid);
         if (Z_TYPE_P(zbid) != IS_LONG) {
             zend_throw_exception(ce_kafka_exception, "All items in broker_ids must be integers", 0);
             efree(broker_ids);
@@ -432,7 +439,7 @@ ZEND_METHOD(RdKafka_Admin_NewTopic, setConfig)
     kafka_new_topic_object *intern;
     rd_kafka_resp_err_t err;
 
-    if (zend_parse_parameters(ZEND_NUM_ARGS(), "ss", &name, &name_len, &value, &value_len) == FAILURE) {
+    if (zend_parse_parameters(ZEND_NUM_ARGS(), "pp", &name, &name_len, &value, &value_len) == FAILURE) {
         return;
     }
 
@@ -455,18 +462,24 @@ ZEND_METHOD(RdKafka_Admin_DeleteTopic, __construct)
     char *topic;
     size_t topic_len;
     kafka_delete_topic_object *intern;
+    rd_kafka_DeleteTopic_t *delete_topic;
 
-    if (zend_parse_parameters(ZEND_NUM_ARGS(), "s", &topic, &topic_len) == FAILURE) {
+    if (zend_parse_parameters(ZEND_NUM_ARGS(), "p", &topic, &topic_len) == FAILURE) {
         return;
     }
 
     intern = get_delete_topic_object(getThis());
 
-    intern->delete_topic = rd_kafka_DeleteTopic_new(topic);
-    if (!intern->delete_topic) {
+    delete_topic = rd_kafka_DeleteTopic_new(topic);
+    if (!delete_topic) {
         zend_throw_exception(ce_kafka_exception, "Failed to create DeleteTopic", 0);
         return;
     }
+
+    if (intern->delete_topic) {
+        rd_kafka_DeleteTopic_destroy(intern->delete_topic);
+    }
+    intern->delete_topic = delete_topic;
 }
 /* }}} */
 
@@ -477,9 +490,10 @@ ZEND_METHOD(RdKafka_Admin_NewPartitions, __construct)
     size_t topic_len;
     zend_long new_total_count;
     kafka_new_partitions_object *intern;
+    rd_kafka_NewPartitions_t *new_partitions;
     char errstr[512];
 
-    if (zend_parse_parameters(ZEND_NUM_ARGS(), "sl", &topic, &topic_len, &new_total_count) == FAILURE) {
+    if (zend_parse_parameters(ZEND_NUM_ARGS(), "pl", &topic, &topic_len, &new_total_count) == FAILURE) {
         return;
     }
 
@@ -490,11 +504,16 @@ ZEND_METHOD(RdKafka_Admin_NewPartitions, __construct)
         return;
     }
 
-    intern->new_partitions = rd_kafka_NewPartitions_new(topic, (size_t)new_total_count, errstr, sizeof(errstr));
-    if (!intern->new_partitions) {
+    new_partitions = rd_kafka_NewPartitions_new(topic, (size_t)new_total_count, errstr, sizeof(errstr));
+    if (!new_partitions) {
         zend_throw_exception(ce_kafka_exception, errstr, 0);
         return;
     }
+
+    if (intern->new_partitions) {
+        rd_kafka_NewPartitions_destroy(intern->new_partitions);
+    }
+    intern->new_partitions = new_partitions;
 }
 /* }}} */
 

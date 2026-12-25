@@ -59,6 +59,18 @@ printf("replicas count >= 1: %s\n", count($part->replicas) >= 1 ? 'true' : 'fals
 printf("replicas[0] class: %s\n", get_class($part->replicas[0]));
 unset($event);
 
+// DESCRIBE from a list whose element is a reference, and reject embedded null bytes
+$producer->describeTopics([&$topicName], $queue, $opts);
+$desc = $queue->poll(10000)->getDescribeTopicsResult()[0];
+printf("name matches: %s\n", $desc->name === $topicName ? 'true' : 'false');
+
+try {
+    $producer->describeTopics([$topicName . "\0suffix"], $queue, $opts);
+} catch (ValueError $e) {
+    echo $e->getMessage(), "\n";
+}
+var_dump($queue->poll(0));
+
 // CLEANUP
 $opts = $producer->newAdminOptions(RD_KAFKA_ADMIN_OP_DELETETOPICS);
 $opts->setRequestTimeout(5000);
@@ -84,4 +96,7 @@ isr count >= 1: true
 isr[0] class: RdKafka\Admin\Node
 replicas count >= 1: true
 replicas[0] class: RdKafka\Admin\Node
+name matches: true
+RdKafka::describeTopics(): Argument #1 ($topics) must not contain any null bytes
+NULL
 OK

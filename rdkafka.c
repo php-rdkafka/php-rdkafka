@@ -443,6 +443,7 @@ static void **rdkafka_admin_collect_c_ptrs(zval *zarr, zend_class_entry *ce, siz
         void *intern;
         void *cptr;
 
+        ZVAL_DEREF(zitem);
         if (Z_TYPE_P(zitem) != IS_OBJECT || !instanceof_function(Z_OBJCE_P(zitem), ce)) {
             zend_throw_exception(ce_kafka_exception, type_msg, 0);
             efree(ptrs);
@@ -614,8 +615,14 @@ PHP_METHOD(RdKafka, describeTopics)
 
     topic_names = ecalloc(topic_cnt, sizeof(const char *));
     ZEND_HASH_FOREACH_VAL(Z_ARRVAL_P(ztopics), zitem) {
+        ZVAL_DEREF(zitem);
         if (Z_TYPE_P(zitem) != IS_STRING) {
             zend_throw_exception(ce_kafka_exception, "All items in topics must be strings", 0);
+            efree(topic_names);
+            return;
+        }
+        if (strlen(Z_STRVAL_P(zitem)) != Z_STRLEN_P(zitem)) {
+            zend_argument_value_error(1, "must not contain any null bytes");
             efree(topic_names);
             return;
         }
