@@ -14,7 +14,7 @@ if (PHP_RDKAFKA != "no") {
 
 		AC_DEFINE('HAVE_RDKAFKA', 1, '');
 
-		// Available since librdkafka 1.5.0, within the minimum requirement of 1.5.3
+		// Available since librdkafka 1.5.0, within the minimum requirement of 1.6.0
 		AC_DEFINE('HAS_RD_KAFKA_INCREMENTAL_ASSIGN', 1, '');
 
 		// Available since librdkafka 1.7.0; pecl/deps provides librdkafka-2.12.1 for Windows

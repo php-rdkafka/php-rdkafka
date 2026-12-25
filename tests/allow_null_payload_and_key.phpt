@@ -10,7 +10,7 @@ require __DIR__ . '/helpers/integration-tests-check.php';
 $conf = new RdKafka\Conf();
 $conf->set('metadata.broker.list', getenv('TEST_KAFKA_BROKERS'));
 
-$topicName = sprintf('test_rdkafka_%s', uniqid());
+$topicName = sprintf('test_rdkafka_%s', bin2hex(random_bytes(8)));
 
 $producer = new RdKafka\Producer($conf);
 $topic = $producer->newTopic($topicName);

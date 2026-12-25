@@ -25,8 +25,8 @@ $conf->set('metadata.broker.list', getenv('TEST_KAFKA_BROKERS'));
 $producer = new RdKafka\Producer($conf);
 
 $topicNames = [
-    sprintf("test_rdkafka_0_%s", uniqid()),
-    sprintf("test_rdkafka_1_%s", uniqid()),
+    sprintf("test_rdkafka_0_%s", bin2hex(random_bytes(8))),
+    sprintf("test_rdkafka_1_%s", bin2hex(random_bytes(8))),
 ];
 
 $topics = array_map(function ($topicName) use ($producer) {
