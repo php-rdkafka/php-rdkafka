@@ -98,6 +98,11 @@ PHP_METHOD(RdKafka_Queue, consume)
         return;
     }
 
+    if (intern->use == KAFKA_QUEUE_ADMIN_RESULTS) {
+        zend_throw_exception(ce_kafka_exception, "RdKafka\\Queue::consume() cannot read admin results, use RdKafka\\Queue::poll()", 0);
+        return;
+    }
+
     message = rd_kafka_consume_queue(intern->rkqu, timeout_ms);
 
     if (!message) {
@@ -130,6 +135,11 @@ PHP_METHOD(RdKafka_Queue, poll)
 
     intern = get_kafka_queue_object(getThis());
     if (!intern) {
+        return;
+    }
+
+    if (intern->use == KAFKA_QUEUE_MESSAGES) {
+        zend_throw_exception(ce_kafka_exception, "RdKafka\\Queue::poll() cannot read messages, use RdKafka\\Queue::consume()", 0);
         return;
     }
 

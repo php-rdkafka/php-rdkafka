@@ -373,7 +373,7 @@ PHP_METHOD(RdKafka, newAdminOptions)
  * (with an exception already thrown). */
 static int rdkafka_admin_resolve_args(zval *this_ptr, zval *zqueue, zval *zoptions,
     kafka_object **out_intern,
-    rd_kafka_queue_t **out_queue,
+    kafka_queue_object **out_queue,
     rd_kafka_AdminOptions_t **out_options)
 {
     kafka_object *intern;
@@ -389,6 +389,12 @@ static int rdkafka_admin_resolve_args(zval *this_ptr, zval *zqueue, zval *zoptio
         return 0;
     }
 
+    if (queue_intern->use == KAFKA_QUEUE_MESSAGES) {
+        zend_throw_exception(ce_kafka_exception,
+            "Admin results require a queue that does not receive messages", 0);
+        return 0;
+    }
+
     if (Z_OBJ(queue_intern->zrk) != Z_OBJ_P(this_ptr)) {
         zend_throw_exception(ce_kafka_exception,
             "Queue was created from a different RdKafka handle", 0);
@@ -396,7 +402,7 @@ static int rdkafka_admin_resolve_args(zval *this_ptr, zval *zqueue, zval *zoptio
     }
 
     *out_intern = intern;
-    *out_queue = queue_intern->rkqu;
+    *out_queue = queue_intern;
     *out_options = NULL;
 
     if (zoptions) {
@@ -463,7 +469,7 @@ PHP_METHOD(RdKafka, createTopics)
 {
     zval *znew_topics, *zqueue, *zoptions = NULL;
     kafka_object *intern;
-    rd_kafka_queue_t *queue;
+    kafka_queue_object *queue;
     rd_kafka_AdminOptions_t *options;
     rd_kafka_NewTopic_t **new_topics;
     size_t new_topic_cnt;
@@ -489,7 +495,8 @@ PHP_METHOD(RdKafka, createTopics)
         return;
     }
 
-    rd_kafka_CreateTopics(intern->rk, new_topics, new_topic_cnt, options, queue);
+    queue->use = KAFKA_QUEUE_ADMIN_RESULTS;
+    rd_kafka_CreateTopics(intern->rk, new_topics, new_topic_cnt, options, queue->rkqu);
 
     efree(new_topics);
 }
@@ -501,7 +508,7 @@ PHP_METHOD(RdKafka, deleteTopics)
 {
     zval *zdelete_topics, *zqueue, *zoptions = NULL;
     kafka_object *intern;
-    rd_kafka_queue_t *queue;
+    kafka_queue_object *queue;
     rd_kafka_AdminOptions_t *options;
     rd_kafka_DeleteTopic_t **delete_topics;
     size_t delete_topic_cnt;
@@ -527,7 +534,8 @@ PHP_METHOD(RdKafka, deleteTopics)
         return;
     }
 
-    rd_kafka_DeleteTopics(intern->rk, delete_topics, delete_topic_cnt, options, queue);
+    queue->use = KAFKA_QUEUE_ADMIN_RESULTS;
+    rd_kafka_DeleteTopics(intern->rk, delete_topics, delete_topic_cnt, options, queue->rkqu);
 
     efree(delete_topics);
 }
@@ -539,7 +547,7 @@ PHP_METHOD(RdKafka, createPartitions)
 {
     zval *znew_partitions, *zqueue, *zoptions = NULL;
     kafka_object *intern;
-    rd_kafka_queue_t *queue;
+    kafka_queue_object *queue;
     rd_kafka_AdminOptions_t *options;
     rd_kafka_NewPartitions_t **new_partitions;
     size_t new_partitions_cnt;
@@ -565,7 +573,8 @@ PHP_METHOD(RdKafka, createPartitions)
         return;
     }
 
-    rd_kafka_CreatePartitions(intern->rk, new_partitions, new_partitions_cnt, options, queue);
+    queue->use = KAFKA_QUEUE_ADMIN_RESULTS;
+    rd_kafka_CreatePartitions(intern->rk, new_partitions, new_partitions_cnt, options, queue->rkqu);
 
     efree(new_partitions);
 }
@@ -578,7 +587,7 @@ PHP_METHOD(RdKafka, describeTopics)
 {
     zval *ztopics, *zqueue, *zoptions = NULL;
     kafka_object *intern;
-    rd_kafka_queue_t *queue;
+    kafka_queue_object *queue;
     rd_kafka_AdminOptions_t *options;
     rd_kafka_TopicCollection_t *topic_collection;
     const char **topic_names;
@@ -621,7 +630,8 @@ PHP_METHOD(RdKafka, describeTopics)
         return;
     }
 
-    rd_kafka_DescribeTopics(intern->rk, topic_collection, options, queue);
+    queue->use = KAFKA_QUEUE_ADMIN_RESULTS;
+    rd_kafka_DescribeTopics(intern->rk, topic_collection, options, queue->rkqu);
     rd_kafka_TopicCollection_destroy(topic_collection);
 }
 /* }}} */
@@ -633,7 +643,7 @@ PHP_METHOD(RdKafka, deleteRecords)
 {
     zval *ztopic_partitions, *zqueue, *zoptions = NULL;
     kafka_object *intern;
-    rd_kafka_queue_t *queue;
+    kafka_queue_object *queue;
     rd_kafka_AdminOptions_t *options;
     rd_kafka_DeleteRecords_t *del_records;
     rd_kafka_DeleteRecords_t *del_records_arr[1];
@@ -669,7 +679,8 @@ PHP_METHOD(RdKafka, deleteRecords)
     }
 
     del_records_arr[0] = del_records;
-    rd_kafka_DeleteRecords(intern->rk, del_records_arr, 1, options, queue);
+    queue->use = KAFKA_QUEUE_ADMIN_RESULTS;
+    rd_kafka_DeleteRecords(intern->rk, del_records_arr, 1, options, queue->rkqu);
 
     rd_kafka_DeleteRecords_destroy(del_records);
 }
