@@ -58,7 +58,7 @@ char **oauthbearer_extensions_new(const HashTable *extensions_hash, int *extensi
             extension_key_str = zend_long_to_str(num_key);
             extensions[pos++] = estrdup(ZSTR_VAL(extension_key_str));
             zend_string_release(extension_key_str);
-        } else if (CHECK_NULL_PATH(ZSTR_VAL(extension_key_str), ZSTR_LEN(extension_key_str))) {
+        } else if (strlen(ZSTR_VAL(extension_key_str)) != ZSTR_LEN(extension_key_str)) {
             zend_argument_value_error(4, "must not contain any null bytes");
             break;
         } else {
@@ -70,7 +70,7 @@ char **oauthbearer_extensions_new(const HashTable *extensions_hash, int *extensi
         if (!extension_val_str) {
             break;
         }
-        if (CHECK_NULL_PATH(ZSTR_VAL(extension_val_str), ZSTR_LEN(extension_val_str))) {
+        if (strlen(ZSTR_VAL(extension_val_str)) != ZSTR_LEN(extension_val_str)) {
             zend_tmp_string_release(tmp_extension_val_str);
             zend_argument_value_error(4, "must not contain any null bytes");
             break;

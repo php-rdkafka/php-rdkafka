@@ -322,7 +322,7 @@ PHP_METHOD(RdKafka_KafkaConsumer, subscribe)
             return;
         }
 
-        if (CHECK_NULL_PATH(ZSTR_VAL(topic), ZSTR_LEN(topic))) {
+        if (strlen(ZSTR_VAL(topic)) != ZSTR_LEN(topic)) {
             zend_tmp_string_release(tmp_topic);
             rd_kafka_topic_partition_list_destroy(topics);
             zend_argument_value_error(1, "must not contain any null bytes");
@@ -478,7 +478,7 @@ static void consumer_commit(int async, INTERNAL_FUNCTION_PARAMETERS) /* {{{ */
                 return;
             }
 
-            if (CHECK_ZVAL_NULL_PATH(&ztopic)) {
+            if (strlen(Z_STRVAL(ztopic)) != Z_STRLEN(ztopic)) {
                 zval_ptr_dtor(&ztopic);
                 zend_throw_exception(ce_kafka_exception, "Invalid argument: Specified Message's topic_name must not contain any null bytes", RD_KAFKA_RESP_ERR__INVALID_ARG);
                 return;
