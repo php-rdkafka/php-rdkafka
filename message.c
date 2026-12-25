@@ -139,7 +139,7 @@ void kafka_message_list_to_array(zval *return_value, rd_kafka_message_t **messag
 } /* }}} */
 
 /* {{{ proto string RdKafka\Message::errstr()
- *  Returns the error as a string.
+ *  Returns the error string for an errored KrKafka\Message or NULL if there was no error.
  */
 PHP_METHOD(RdKafka_Message, errstr)
 {
