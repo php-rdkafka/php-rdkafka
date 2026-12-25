@@ -124,8 +124,8 @@ void kafka_conf_call_function(kafka_conf_callbacks *cbs, rd_kafka_t *rk, zend_fc
 {
     uint32_t i;
 
-    // Track callback nesting so KafkaConsumer::close() cannot destroy the
-    // client while librdkafka is still dispatching
+    /* Track callback nesting so KafkaConsumer::close() cannot destroy the
+     * client while librdkafka is still dispatching */
     cbs->callback_depth++;
     rdkafka_call_function(fci, fcc, NULL, param_count, params);
 
@@ -133,8 +133,8 @@ void kafka_conf_call_function(kafka_conf_callbacks *cbs, rd_kafka_t *rk, zend_fc
         zval_ptr_dtor(&params[i]);
     }
 
-    // Stop dispatching further events and messages so the exception
-    // propagates before librdkafka hands out anything else
+    /* Stop dispatching further events and messages so the exception
+     * propagates before librdkafka hands out anything else */
     if (yield_on_exception && rk && EG(exception)) {
         rd_kafka_yield(rk);
     }
@@ -148,7 +148,7 @@ static rd_kafka_resp_err_t kafka_conf_unassign(rd_kafka_t *rk, rd_kafka_topic_pa
     rd_kafka_error_t *error;
     rd_kafka_resp_err_t err;
 
-    // The protocol query can return NULL after the group terminates
+    /* The protocol query can return NULL after the group terminates */
     if (protocol && strcmp(protocol, "COOPERATIVE") == 0) {
         error = rd_kafka_incremental_unassign(rk, partitions);
         err = error ? rd_kafka_error_code(error) : RD_KAFKA_RESP_ERR_NO_ERROR;
@@ -241,9 +241,9 @@ static void kafka_conf_error_cb(rd_kafka_t *rk, int err, const char *reason, voi
     ZVAL_LONG(&args[1], err);
     ZVAL_STRING(&args[2], reason);
 
-    // Consumer errors can reach rd_kafka_consume_batch(), whose dispatch loop
-    // in librdkafka does not stop right after a callback yields. Only
-    // producers yield here until a fixed librdkafka version exists.
+    /* Consumer errors can reach rd_kafka_consume_batch(), whose dispatch loop
+     * in librdkafka does not stop right after a callback yields. Only
+     * producers yield here until a fixed librdkafka version exists. */
     kafka_conf_call_function(cbs, rk, &cbs->error->fci, &cbs->error->fcc, 3, args, rd_kafka_type(rk) == RD_KAFKA_PRODUCER);
 }
 
@@ -304,8 +304,8 @@ static void kafka_conf_rebalance_cb(rd_kafka_t *rk, rd_kafka_resp_err_t err, rd_
         return;
     }
 
-    // Callbacks are only cleared while the consumer is being destroyed, and
-    // the close cannot complete until the partitions are released
+    /* Callbacks are only cleared while the consumer is being destroyed, and
+     * the close cannot complete until the partitions are released */
     if (!cbs->rebalance) {
         err = kafka_conf_unassign(rk, partitions);
 
@@ -329,9 +329,9 @@ static void kafka_conf_rebalance_cb(rd_kafka_t *rk, rd_kafka_resp_err_t err, rd_
 
     kafka_conf_call_function(cbs, rk, &cbs->rebalance->fci, &cbs->rebalance->fcc, 3, args, 1);
 
-    // A final close waits for the partitions to be released. Release them if
-    // the callback threw, was skipped because of an earlier exception, or
-    // returned without acknowledging the rebalance.
+    /* A final close waits for the partitions to be released. Release them if
+     * the callback threw, was skipped because of an earlier exception, or
+     * returned without acknowledging the rebalance. */
     if (cbs->consumer_close_state == KAFKA_CONSUMER_FINALIZING && !cbs->rebalance_acknowledged) {
         err = kafka_conf_unassign(rk, partitions);
 

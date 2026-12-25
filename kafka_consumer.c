@@ -58,15 +58,15 @@ static rd_kafka_resp_err_t kafka_consumer_close_and_destroy(object_intern *inter
 
     intern->cbs.consumer_close_state = KAFKA_CONSUMER_FINALIZING;
 
-    // librdkafka requires topic and queue handles to be released before
-    // closing, including the consumer queue
+    /* librdkafka requires topic and queue handles to be released before
+     * closing, including the consumer queue */
     zend_hash_destroy(&intern->topics);
     zend_hash_destroy(&intern->queues);
 
 #ifdef HAS_RD_KAFKA_CONSUMER_CLOSE_QUEUE
     if (closing_async) {
-        // Closing again would not wait for the close in progress, so serve
-        // the consumer queue until it completes
+        /* Closing again would not wait for the close in progress, so serve
+         * the consumer queue until it completes */
         while (!rd_kafka_consumer_closed(rk)) {
             rd_kafka_message_t *message = rd_kafka_consumer_poll(rk, 100);
 
@@ -183,8 +183,8 @@ PHP_METHOD(RdKafka_KafkaConsumer, __construct)
 
     intern = Z_RDKAFKA_P(object_intern, getThis());
 
-    // Constructing again would replace the client or, after close(), its
-    // callbacks and closed state
+    /* Constructing again would replace the client or, after close(), its
+     * callbacks and closed state */
     if (Z_TYPE(intern->cbs.zrk) != IS_UNDEF) {
         zend_restore_error_handling(&error_handling);
         zend_throw_exception(ce_kafka_exception, "RdKafka\\KafkaConsumer::__construct() has already been called", RD_KAFKA_RESP_ERR__STATE);
@@ -208,9 +208,9 @@ PHP_METHOD(RdKafka_KafkaConsumer, __construct)
         if (conf) {
             rd_kafka_conf_destroy(conf);
         }
-        // Allow a retry with a corrected configuration. The callbacks are
-        // released first, so construction started by their destructors
-        // is still rejected.
+        /* Allow a retry with a corrected configuration. The callbacks are
+         * released first, so construction started by their destructors
+         * is still rejected. */
         kafka_conf_callbacks_dtor(&intern->cbs);
         ZVAL_UNDEF(&intern->cbs.zrk);
         zend_throw_exception(ce_kafka_exception, "\"group.id\" must be configured", 0);
@@ -220,7 +220,7 @@ PHP_METHOD(RdKafka_KafkaConsumer, __construct)
     rk = rd_kafka_new(RD_KAFKA_CONSUMER, conf, errstr, sizeof(errstr));
 
     if (rk == NULL) {
-        // rd_kafka_new() only takes ownership of the configuration on success
+        /* rd_kafka_new() only takes ownership of the configuration on success */
         rd_kafka_conf_destroy(conf);
         zend_restore_error_handling(&error_handling);
         kafka_conf_callbacks_dtor(&intern->cbs);
@@ -513,7 +513,7 @@ PHP_METHOD(RdKafka_KafkaConsumer, getConsumerQueue)
         return;
     }
 
-    // Queues were already released for the close in progress
+    /* Queues were already released for the close in progress */
     if (intern->cbs.consumer_close_state == KAFKA_CONSUMER_FINALIZING) {
         zend_throw_exception(ce_kafka_exception, "RdKafka\\KafkaConsumer is being closed", RD_KAFKA_RESP_ERR__STATE);
         return;
@@ -542,8 +542,8 @@ PHP_METHOD(RdKafka_KafkaConsumer, splitPartitionQueue)
     rd_kafka_queue_t *rkqu;
     rd_kafka_resp_err_t err;
 
-    // Rejects embedded NUL bytes, which would give one partition queue
-    // several names
+    /* Rejects embedded NUL bytes, which would give one partition queue
+     * several names */
     if (zend_parse_parameters(ZEND_NUM_ARGS(), "pl", &topic, &topic_len, &partition) == FAILURE) {
         return;
     }
@@ -558,7 +558,7 @@ PHP_METHOD(RdKafka_KafkaConsumer, splitPartitionQueue)
         return;
     }
 
-    // Queues were already released for the close in progress
+    /* Queues were already released for the close in progress */
     if (intern->cbs.consumer_close_state == KAFKA_CONSUMER_FINALIZING) {
         zend_throw_exception(ce_kafka_exception, "RdKafka\\KafkaConsumer is being closed", RD_KAFKA_RESP_ERR__STATE);
         return;
@@ -722,8 +722,8 @@ PHP_METHOD(RdKafka_KafkaConsumer, close)
         return;
     }
 
-    // Error handlers and destructors can also run PHP code while the
-    // consumer is being closed
+    /* Error handlers and destructors can also run PHP code while the
+     * consumer is being closed */
     if (intern->cbs.consumer_close_state == KAFKA_CONSUMER_FINALIZING) {
         zend_throw_exception(ce_kafka_exception, "RdKafka\\KafkaConsumer is being closed", RD_KAFKA_RESP_ERR__STATE);
         return;
@@ -766,7 +766,7 @@ PHP_METHOD(RdKafka_KafkaConsumer, closeAsync)
         return;
     }
 
-    // Close events are served by consume(), which polls the consumer queue
+    /* Close events are served by consume(), which polls the consumer queue */
     queue = rd_kafka_queue_get_consumer(intern->rk);
     error = rd_kafka_consumer_close_queue(intern->rk, queue);
     rd_kafka_queue_destroy(queue);
@@ -883,7 +883,7 @@ PHP_METHOD(RdKafka_KafkaConsumer, newTopic)
         return;
     }
 
-    // Topics were already released for the close in progress
+    /* Topics were already released for the close in progress */
     if (intern->cbs.consumer_close_state == KAFKA_CONSUMER_FINALIZING) {
         zend_throw_exception(ce_kafka_exception, "RdKafka\\KafkaConsumer is being closed", RD_KAFKA_RESP_ERR__STATE);
         return;
@@ -1214,7 +1214,7 @@ PHP_METHOD(RdKafka_KafkaConsumer, getRebalanceProtocol)
         return;
     }
 
-    // Pending rebalance callbacks can run after the consumer group has closed
+    /* Pending rebalance callbacks can run after the consumer group has closed */
     protocol = rd_kafka_rebalance_protocol(intern->rk);
     RETURN_STRING(protocol ? protocol : "");
 }

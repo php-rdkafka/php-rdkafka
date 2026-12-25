@@ -213,8 +213,8 @@ PHP_METHOD(RdKafka_ConsumerTopic, consumeQueueStart)
         return;
     }
 
-    // librdkafka requires a queue created by rd_kafka_queue_new(). Messages
-    // fetched into a client's main queue would abort that client's poll().
+    /* librdkafka requires a queue created by rd_kafka_queue_new(). Messages
+     * fetched into a client's main queue would abort that client's poll(). */
     if (queue_intern->registry_key) {
         zend_throw_exception(spl_ce_InvalidArgumentException, "RdKafka\\ConsumerTopic::consumeQueueStart() requires a queue created by RdKafka\\Consumer::newQueue()", 0);
         return;
@@ -370,8 +370,8 @@ PHP_METHOD(RdKafka_ConsumerTopic, consume)
 
     if (!message) {
         err = rd_kafka_last_error();
-        // A callback exception interrupts consumption; let it propagate
-        // instead of the interruption error
+        /* A callback exception interrupts consumption; let it propagate
+         * instead of the interruption error */
         if (err == RD_KAFKA_RESP_ERR__TIMED_OUT || EG(exception)) {
             return;
         }

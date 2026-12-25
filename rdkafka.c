@@ -128,7 +128,7 @@ static void kafka_init(zval *this_ptr, rd_kafka_type_t type, zval *zconf) /* {{{
 
     intern = Z_RDKAFKA_P(kafka_object, this_ptr);
 
-    // Constructing again would replace the client or its callbacks
+    /* Constructing again would replace the client or its callbacks */
     if (Z_TYPE(intern->cbs.zrk) != IS_UNDEF) {
         zend_throw_exception_ex(ce_kafka_exception, RD_KAFKA_RESP_ERR__STATE, "%s::__construct() has already been called", ZSTR_VAL(Z_OBJCE_P(this_ptr)->name));
         return;
@@ -161,12 +161,12 @@ static void kafka_init(zval *this_ptr, rd_kafka_type_t type, zval *zconf) /* {{{
     rk = rd_kafka_new(type, conf, errstr, sizeof(errstr));
 
     if (rk == NULL) {
-        // rd_kafka_new() only takes ownership of the configuration on success
+        /* rd_kafka_new() only takes ownership of the configuration on success */
         rd_kafka_conf_destroy(conf);
 
-        // Allow a retry with a corrected configuration. The callbacks are
-        // released first, so construction started by their destructors
-        // is still rejected.
+        /* Allow a retry with a corrected configuration. The callbacks are
+         * released first, so construction started by their destructors
+         * is still rejected. */
         kafka_conf_callbacks_dtor(&intern->cbs);
         ZVAL_UNDEF(&intern->cbs.zrk);
 

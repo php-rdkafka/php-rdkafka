@@ -52,7 +52,7 @@ static void kafka_queue_io_event_disable(kafka_queue_object *intern) /* {{{ */
         return;
     }
 
-    // Unregister first: librdkafka writes to the descriptor until then
+    /* Unregister first: librdkafka writes to the descriptor until then */
     rd_kafka_queue_io_event_enable(intern->rkqu, -1, NULL, 0);
     close(intern->io_event_fd);
     intern->io_event_fd = -1;
@@ -78,7 +78,7 @@ void kafka_queue_object_pre_free(kafka_queue_object **pp) /* {{{ */
         intern->registry_key = NULL;
     }
 
-    // Releasing the parent can destroy it along with its registry, so do it last
+    /* Releasing the parent can destroy it along with its registry, so do it last */
     ZVAL_COPY_VALUE(&zrk, &intern->zrk);
     ZVAL_UNDEF(&intern->zrk);
     zval_ptr_dtor(&zrk);
@@ -172,9 +172,9 @@ kafka_queue_object * kafka_queue_object_init(zval *return_value, zval *zrk, Hash
     intern->registry = registry;
     intern->registry_key = registry_key;
 
-    // The queue keeps its client alive so that it is released before the
-    // client is destroyed. The client's registry only points back to the
-    // queue, so it can invalidate it when the client is closed.
+    /* The queue keeps its client alive so that it is released before the
+     * client is destroyed. The client's registry only points back to the
+     * queue, so it can invalidate it when the client is closed. */
     ZVAL_COPY(&intern->zrk, zrk);
 
     if (registry_key) {
@@ -209,8 +209,8 @@ PHP_METHOD(RdKafka_Queue, consume)
 
     if (!message) {
         err = rd_kafka_last_error();
-        // A callback exception interrupts consumption; let it propagate
-        // instead of the interruption error
+        /* A callback exception interrupts consumption; let it propagate
+         * instead of the interruption error */
         if (err == RD_KAFKA_RESP_ERR__TIMED_OUT || EG(exception)) {
             return;
         }
@@ -307,14 +307,14 @@ PHP_METHOD(RdKafka_Queue, ioEventEnable)
         return;
     }
 
-    // librdkafka writes from its own threads and must never block
+    /* librdkafka writes from its own threads and must never block */
     if (!(flags & O_NONBLOCK)) {
         zend_throw_exception(spl_ce_InvalidArgumentException, "The stream must be non-blocking", 0);
         return;
     }
 
-    // Own a duplicate, so closing the stream and reusing its descriptor
-    // number cannot redirect notifications to another resource
+    /* Own a duplicate, so closing the stream and reusing its descriptor
+     * number cannot redirect notifications to another resource */
     io_event_fd = fcntl(fd, F_DUPFD_CLOEXEC, 0);
     if (io_event_fd == -1) {
         zend_throw_exception_ex(ce_kafka_exception, 0, "Failed to duplicate the stream's descriptor: %s", strerror(errno));
