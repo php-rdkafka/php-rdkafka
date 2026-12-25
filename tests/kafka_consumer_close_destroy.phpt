@@ -12,12 +12,12 @@ require __DIR__ . '/helpers/integration-tests-check.php';
 // and resulting in an unclean librdkafka shutdown / segfault.
 for ($i = 0; $i < 5; $i++) {
     $conf = new RdKafka\Conf();
-    $conf->set('group.id', sprintf('test_close_destroy_%s', uniqid()));
+    $conf->set('group.id', sprintf('test_close_destroy_%s', bin2hex(random_bytes(8))));
     $conf->set('metadata.broker.list', getenv('TEST_KAFKA_BROKERS'));
     $conf->setLogCb(function ($kafka, $level, $facility, $message) {});
 
     $consumer = new RdKafka\KafkaConsumer($conf);
-    $consumer->subscribe([sprintf('test_rdkafka_%s', uniqid())]);
+    $consumer->subscribe([sprintf('test_rdkafka_%s', bin2hex(random_bytes(8)))]);
     $consumer->close();
     unset($consumer);
 }

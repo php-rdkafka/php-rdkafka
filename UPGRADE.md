@@ -6,7 +6,7 @@
 
 **Compile-time feature flags removed.** Several methods were previously compiled in only when the installed librdkafka was new enough to support them (guarded by `#ifdef HAS_RD_KAFKA_OAUTHBEARER`, `HAS_RD_KAFKA_TRANSACTIONS`, `HAS_RD_KAFKA_PURGE`, `HAS_RD_KAFKA_CONTROLLERID`, `HAVE_RD_KAFKA_MESSAGE_HEADERS`, `HAS_RD_KAFKA_INCREMENTAL_ASSIGN`). Because the minimum librdkafka is now 1.6.0, which provides all of these features, the guards have been removed and the methods are always available.
 
-**New methods on `KafkaConsumer`.** The high-level consumer gained `poll()`, `oauthbearerSetToken()`, `oauthbearerSetTokenFailure()`, `getRebalanceProtocol()`, and `getConsumerGroupMetadata()`, and now supports SASL/SSL OAUTHBEARER authentication end-to-end.
+**New methods on `KafkaConsumer`.** The high-level consumer gained `oauthbearerSetToken()` and `oauthbearerSetTokenFailure()`, and now supports SASL/SSL OAUTHBEARER authentication end-to-end.
 
 **Internal fixes.** A missing `zend_restore_error_handling()` call in the KafkaConsumer error path was corrected. Several internal type mismatches were fixed.
 
@@ -43,22 +43,6 @@ if ($msg === null) {
 ```
 
 `RD_KAFKA_RESP_ERR__TIMED_OUT` on a returned `Message` now means an actual timeout error originating from librdkafka, not a poll window expiry.
-
-### `KafkaConsumer::close()` cannot be called from a callback
-
-Calling `KafkaConsumer::close()` from a consumer callback now throws `RdKafka\Exception` with code `RD_KAFKA_RESP_ERR__STATE`. Record that shutdown was requested in the callback, then close the consumer after the method that invoked the callback returns.
-
-### `KafkaConsumer::close()` reports close errors
-
-`close()` now throws `RdKafka\Exception` for a native close error instead of ignoring it. Handle this exception where your application closes consumers. Once closing starts, the consumer is released even if `close()` throws; do not retry it on that object. Calls rejected inside a callback or during another `close()` do not start closing the consumer.
-
-### Callback exceptions stop consumption and polling
-
-After catching a callback exception, call `poll()`, `consume()` or `consumeCallback()` again if processing is to continue. Events that were not handed out now stay queued for that next call. A consumer's error callback keeps the previous dispatch behavior. This does not recover messages already collected by `ConsumerTopic::consumeBatch()` before an exception.
-
-### Clients cannot be constructed twice
-
-Calling `__construct()` again on an `RdKafka\Producer`, `RdKafka\Consumer` or `RdKafka\KafkaConsumer` that was constructed successfully now throws `RdKafka\Exception` with code `RD_KAFKA_RESP_ERR__STATE`, including after `KafkaConsumer::close()`. Create a new object instead.
 
 ### Conf::dump() does not include topic-level properties
 
@@ -103,6 +87,14 @@ $autoOffsetReset = $conf->getDefaultTopicConf()->get('auto.offset.reset');  // t
 Note: This behavior existed in php-rdkafka 6.x but was not well-documented. Tests or debugging code that relied on dump() containing topic-level properties will need to be updated.
 Refer to librdkafka CONFIGURATION.md (https://github.com/confluentinc/librdkafka/blob/master/CONFIGURATION.md) to determine which properties are topic-level (marked with * in the C/P column) vs global.
 
+### Conf::getDefaultTopicConf() returns a copy
+
+`Conf::getDefaultTopicConf()` returns a copy of the default topic configuration. Changes made to the returned `TopicConf` do not affect the `Conf`, and a copy does not reflect later changes to the `Conf`. To change a topic-level property, call `Conf::set()` on the `Conf`:
+
+```php
+$conf->set('auto.offset.reset', 'earliest');
+```
+
 ### PHP 8.1 now required
 
 php-rdkafka 7.x requires PHP 8.1 or later. PHP 7.x is no longer supported.
@@ -128,23 +120,18 @@ The following methods were only compiled in when the build-time librdkafka was s
 
 If your code checked `method_exists()` before calling any of these, those guards can be removed.
 
-### New methods on `KafkaConsumer`
+### New OAUTHBEARER methods on `KafkaConsumer`
 
-`RdKafka\KafkaConsumer` gained five new methods:
+`RdKafka\KafkaConsumer` gained two new methods:
 
 ```php
-KafkaConsumer::poll(int $timeout_ms): int
 KafkaConsumer::oauthbearerSetToken(string $token_value, int $lifetime_ms, string $principal_name, array $extensions = []): void
 KafkaConsumer::oauthbearerSetTokenFailure(string $error): void
-KafkaConsumer::getRebalanceProtocol(): string
-KafkaConsumer::getConsumerGroupMetadata(): ConsumerGroupMetadata
 ```
 
-`poll()` allows the high-level consumer to service callbacks (including the OAUTHBEARER token refresh callback) without consuming a message. This is the same method that exists on the low-level `RdKafka\Consumer`.
+`KafkaConsumer::consume()` services the token refresh callback, along with the other callbacks forwarded to the consumer queue. Handle any message or error event it returns.
 
-### New `ConsumerGroupMetadata` API
-
-`RdKafka\ConsumerGroupMetadata` can be constructed with full group metadata on every supported librdkafka version. Its getter methods require librdkafka 2.8.0 and throw `RdKafka\Exception` on older versions.
+7.0.0alpha1 also added `KafkaConsumer::poll()` for this purpose. It has since been removed because it could abort the process when a fetched record was ready; code written against the alpha should call `consume()` instead.
 
 ### `RdKafka::setLogger()` and `rd_kafka_errno2err()` are deprecated
 
@@ -156,3 +143,19 @@ Both `RdKafka::setLogger()` and `rd_kafka_errno2err()` are deprecated in librdka
 ### SASL/SSL OAUTHBEARER support for `KafkaConsumer`
 
 `RdKafka\KafkaConsumer` now fully supports OAUTHBEARER authentication, including over SASL_SSL. Set `setOauthbearerTokenRefreshCb()` on the `Conf` and use the new `oauthbearerSetToken()` / `oauthbearerSetTokenFailure()` methods on the consumer instance to provide tokens.
+
+### `KafkaConsumer::close()` cannot be called from a callback
+
+Calling `KafkaConsumer::close()` from a consumer callback now throws `RdKafka\Exception` with code `RD_KAFKA_RESP_ERR__STATE`. Record that shutdown was requested in the callback, then close the consumer after the method that invoked the callback returns.
+
+### `KafkaConsumer::close()` reports close errors
+
+`close()` now throws `RdKafka\Exception` for a native close error instead of ignoring it. Handle this exception where your application closes consumers. Once closing starts, the consumer is released even if `close()` throws; do not retry it on that object. Calls rejected inside a callback or during another `close()` do not start closing the consumer.
+
+### Callback exceptions stop consumption and polling
+
+After catching a callback exception, call `poll()`, `consume()` or `consumeCallback()` again if processing is to continue. Events that were not handed out now stay queued for that next call. A consumer's error callback keeps the previous dispatch behavior. This does not recover messages already collected by `ConsumerTopic::consumeBatch()` before an exception.
+
+### Clients cannot be constructed twice
+
+Calling `__construct()` again on an `RdKafka\Producer`, `RdKafka\Consumer` or `RdKafka\KafkaConsumer` that was constructed successfully now throws `RdKafka\Exception` with code `RD_KAFKA_RESP_ERR__STATE`, including after `KafkaConsumer::close()`. Create a new object instead.

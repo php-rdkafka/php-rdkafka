@@ -32,7 +32,7 @@ $producer = new RdKafka\Producer($conf);
 $producer->initTransactions(10000);
 $producer->beginTransaction();
 
-$topicName = sprintf("test_rdkafka_%s", uniqid());
+$topicName = sprintf("test_rdkafka_%s", bin2hex(random_bytes(8)));
 
 $topic = $producer->newTopic($topicName);
 

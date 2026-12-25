@@ -18,7 +18,7 @@ var_dump(get_class($producer->newtopic($topicName, $topicConf)));
 
 $conf = new RdKafka\Conf();
 $conf->set('metadata.broker.list', getenv('TEST_KAFKA_BROKERS'));
-$conf->set('group.id', sprintf("test_rdkafka_group_%s", uniqid()));
+$conf->set('group.id', sprintf("test_rdkafka_group_%s", bin2hex(random_bytes(8))));
 
 $consumer = new RdKafka\Consumer($conf);
 var_dump(get_class($consumer->newtopic($topicName, $topicConf)));
