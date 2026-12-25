@@ -7,8 +7,8 @@ require __DIR__ . '/helpers/integration-tests-check.php';
 <?php
 require __DIR__ . '/helpers/integration-tests-check.php';
 
-$topicName = sprintf('test_rdkafka_%s', uniqid());
-$observerTopicName = sprintf('test_rdkafka_%s', uniqid());
+$topicName = sprintf('test_rdkafka_%s', bin2hex(random_bytes(8)));
+$observerTopicName = sprintf('test_rdkafka_%s', bin2hex(random_bytes(8)));
 
 $conf = new RdKafka\Conf();
 $conf->set('metadata.broker.list', getenv('TEST_KAFKA_BROKERS'));
@@ -59,7 +59,7 @@ function waitFor(callable $condition, callable $serve, string $description): voi
 }
 
 foreach (['range' => 'eager', 'cooperative-sticky' => 'cooperative'] as $strategy => $protocol) {
-    $consumer = createConsumer($topicName, $strategy, sprintf('test_rdkafka_group_%s', uniqid()));
+    $consumer = createConsumer($topicName, $strategy, sprintf('test_rdkafka_group_%s', bin2hex(random_bytes(8))));
     waitFor(fn () => $consumer->getAssignment() !== [], fn () => $consumer->consume(100), 'the assignment');
     unset($consumer);
     echo "Destroyed $protocol consumer with an assignment\n";
@@ -67,7 +67,7 @@ foreach (['range' => 'eager', 'cooperative-sticky' => 'cooperative'] as $strateg
     // The observer shares the group but subscribes to another topic. Its
     // next assignment callback shows that the group has finished a
     // rebalance giving the unserved consumer its topic.
-    $groupId = sprintf('test_rdkafka_group_%s', uniqid());
+    $groupId = sprintf('test_rdkafka_group_%s', bin2hex(random_bytes(8)));
     $observerAssignments = 0;
     $observer = createConsumer($observerTopicName, $strategy, $groupId, $observerAssignments);
     waitFor(fn () => $observer->getAssignment() !== [], fn () => $observer->consume(100), 'the observer assignment');
@@ -85,14 +85,14 @@ foreach (['range' => 'eager', 'cooperative-sticky' => 'cooperative'] as $strateg
     echo "Destroyed $protocol consumer with a pending assignment\n";
     $observer->close();
 
-    $consumer = createConsumer($topicName, $strategy, sprintf('test_rdkafka_group_%s', uniqid()));
+    $consumer = createConsumer($topicName, $strategy, sprintf('test_rdkafka_group_%s', bin2hex(random_bytes(8))));
     waitFor(fn () => $consumer->getAssignment() !== [], fn () => $consumer->consume(100), 'the assignment');
     $consumer->close();
     echo "Closed $protocol consumer with an assignment\n";
 }
 
 // Destroyed during request shutdown
-$consumer = createConsumer($topicName, 'cooperative-sticky', sprintf('test_rdkafka_group_%s', uniqid()));
+$consumer = createConsumer($topicName, 'cooperative-sticky', sprintf('test_rdkafka_group_%s', bin2hex(random_bytes(8))));
 waitFor(fn () => $consumer->getAssignment() !== [], fn () => $consumer->consume(100), 'the assignment');
 
 ?>

@@ -54,8 +54,8 @@ function serveNotifiedQueues(array $queues, array $streams, callable $done): arr
     return $records;
 }
 
-$splitTopic = sprintf('test_rdkafka_%s', uniqid());
-$otherTopic = sprintf('test_rdkafka_%s', uniqid());
+$splitTopic = sprintf('test_rdkafka_%s', bin2hex(random_bytes(8)));
+$otherTopic = sprintf('test_rdkafka_%s', bin2hex(random_bytes(8)));
 
 $conf = new RdKafka\Conf();
 $conf->set('metadata.broker.list', getenv('TEST_KAFKA_BROKERS'));
@@ -74,7 +74,7 @@ $produce($otherTopic, 'other record');
 
 $conf = new RdKafka\Conf();
 $conf->set('metadata.broker.list', getenv('TEST_KAFKA_BROKERS'));
-$conf->set('group.id', sprintf('test_rdkafka_group_%s', uniqid()));
+$conf->set('group.id', sprintf('test_rdkafka_group_%s', bin2hex(random_bytes(8))));
 $conf->set('enable.auto.commit', 'false');
 $conf->set('log_level', '0');
 

@@ -7,7 +7,7 @@ require __DIR__ . '/helpers/integration-tests-check.php';
 <?php
 require __DIR__ . '/helpers/integration-tests-check.php';
 
-$topicName = sprintf('test_rdkafka_%s', uniqid());
+$topicName = sprintf('test_rdkafka_%s', bin2hex(random_bytes(8)));
 
 function waitFor(callable $condition, string $description): void
 {

@@ -20,7 +20,7 @@ testCloseAsyncHandoff($brokers, ['group.protocol' => 'consumer']);
 echo "Partition queue routing\n";
 testSplitPartitionQueueRouting($brokers, ['group.protocol' => 'consumer']);
 
-$topicName = sprintf('test_rdkafka_%s', uniqid());
+$topicName = sprintf('test_rdkafka_%s', bin2hex(random_bytes(8)));
 
 $conf = new RdKafka\Conf();
 $conf->set('metadata.broker.list', $brokers);
@@ -35,7 +35,7 @@ function createConsumer(string $brokers, string $topicName, bool $throwOnRevoke 
 {
     $conf = new RdKafka\Conf();
     $conf->set('metadata.broker.list', $brokers);
-    $conf->set('group.id', sprintf('test_rdkafka_group_%s', uniqid()));
+    $conf->set('group.id', sprintf('test_rdkafka_group_%s', bin2hex(random_bytes(8))));
     $conf->set('group.protocol', 'consumer');
     $conf->set('log_level', '0');
 

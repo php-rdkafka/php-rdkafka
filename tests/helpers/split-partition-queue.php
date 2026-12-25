@@ -10,9 +10,9 @@
  */
 function testSplitPartitionQueueRouting(string $brokers, array $options): void
 {
-    $splitTopic = sprintf('test_rdkafka_%s', uniqid());
-    $otherTopic = sprintf('test_rdkafka_%s', uniqid());
-    $groupId = sprintf('test_rdkafka_group_%s', uniqid());
+    $splitTopic = sprintf('test_rdkafka_%s', bin2hex(random_bytes(8)));
+    $otherTopic = sprintf('test_rdkafka_%s', bin2hex(random_bytes(8)));
+    $groupId = sprintf('test_rdkafka_group_%s', bin2hex(random_bytes(8)));
 
     $conf = new RdKafka\Conf();
     $conf->set('metadata.broker.list', $brokers);

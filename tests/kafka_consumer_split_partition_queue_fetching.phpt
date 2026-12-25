@@ -7,7 +7,7 @@ require __DIR__ . '/helpers/integration-tests-check.php';
 <?php
 require __DIR__ . '/helpers/integration-tests-check.php';
 
-$topicName = sprintf('test_rdkafka_%s', uniqid());
+$topicName = sprintf('test_rdkafka_%s', bin2hex(random_bytes(8)));
 
 $conf = new RdKafka\Conf();
 $conf->set('metadata.broker.list', getenv('TEST_KAFKA_BROKERS'));
@@ -56,7 +56,7 @@ foreach (['message 0', 'message 1', 'message 2'] as $payload) {
 
 $conf = new RdKafka\Conf();
 $conf->set('metadata.broker.list', getenv('TEST_KAFKA_BROKERS'));
-$conf->set('group.id', sprintf('test_rdkafka_group_%s', uniqid()));
+$conf->set('group.id', sprintf('test_rdkafka_group_%s', bin2hex(random_bytes(8))));
 $conf->set('enable.auto.commit', 'false');
 $conf->set('log_level', '0');
 

@@ -11,8 +11,9 @@
  */
 function testCloseAsyncHandoff(string $brokers, array $options, bool $closeWhileClosing = false): void
 {
-    $topicNames = [sprintf('test_rdkafka_%s', uniqid()), sprintf('test_rdkafka_%s', uniqid())];
-    $groupId = sprintf('test_rdkafka_group_%s', uniqid());
+    $topicNames = [sprintf('test_rdkafka_%s', bin2hex(random_bytes(8))), sprintf('test_rdkafka_%s', bin2hex(random_bytes(8)))];
+    sort($topicNames);
+    $groupId = sprintf('test_rdkafka_group_%s', bin2hex(random_bytes(8)));
 
     $conf = new RdKafka\Conf();
     $conf->set('metadata.broker.list', $brokers);
