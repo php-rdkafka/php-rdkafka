@@ -148,7 +148,7 @@ PHP_METHOD(RdKafka_Event, getError)
 /* }}} */
 
 /* {{{ proto ?string RdKafka\Event::getErrorString()
-   Returns a human-readable error string, or null if there was no error. */
+   Returns a human-readable error string, which is "Success" if there was no error. */
 PHP_METHOD(RdKafka_Event, getErrorString)
 {
     kafka_event_object *intern;

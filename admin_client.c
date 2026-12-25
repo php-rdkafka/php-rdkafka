@@ -567,8 +567,14 @@ ZEND_METHOD(RdKafka_Admin_TopicResult, getError)
     }
 
     rdkafka_read_property(NULL, Z_OBJ_P(getThis()), "error", sizeof("error") - 1, 0, &zerr);
-    RETVAL_LONG(Z_LVAL(zerr));
-    zval_ptr_dtor(&zerr);
+
+    /* Reading an uninitialized property throws instead of returning a value */
+    if (Z_TYPE(zerr) != IS_LONG) {
+        zval_ptr_dtor(&zerr);
+        return;
+    }
+
+    RETURN_LONG(Z_LVAL(zerr));
 }
 /* }}} */
 
@@ -582,11 +588,13 @@ ZEND_METHOD(RdKafka_Admin_TopicResult, getErrorString)
     }
 
     rdkafka_read_property(NULL, Z_OBJ_P(getThis()), "error_string", sizeof("error_string") - 1, 0, &zerrstr);
-    if (Z_TYPE(zerrstr) == IS_NULL) {
-        RETURN_NULL();
+
+    if (Z_TYPE(zerrstr) != IS_STRING) {
+        zval_ptr_dtor(&zerrstr);
+        return;
     }
-    RETVAL_STRING(Z_STRVAL(zerrstr));
-    zval_ptr_dtor(&zerrstr);
+
+    RETURN_COPY_VALUE(&zerrstr);
 }
 /* }}} */
 
@@ -600,8 +608,13 @@ ZEND_METHOD(RdKafka_Admin_TopicResult, getName)
     }
 
     rdkafka_read_property(NULL, Z_OBJ_P(getThis()), "name", sizeof("name") - 1, 0, &zname);
-    RETVAL_STRING(Z_STRVAL(zname));
-    zval_ptr_dtor(&zname);
+
+    if (Z_TYPE(zname) != IS_STRING) {
+        zval_ptr_dtor(&zname);
+        return;
+    }
+
+    RETURN_COPY_VALUE(&zname);
 }
 /* }}} */
 
