@@ -12,7 +12,7 @@ $conf->set('metadata.broker.list', getenv('TEST_KAFKA_BROKERS'));
 
 $producer = new RdKafka\Producer($conf);
 $queue = $producer->newQueue();
-$topic = sprintf("event-type-mismatch-%s", uniqid());
+$topic = sprintf("event-type-mismatch-%s", bin2hex(random_bytes(8)));
 
 // Submit a CreateTopics so we get a known event type back.
 $opts = $producer->newAdminOptions(RD_KAFKA_ADMIN_OP_CREATETOPICS);

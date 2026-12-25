@@ -15,7 +15,7 @@ $conf->set('metadata.broker.list', getenv('TEST_KAFKA_BROKERS'));
 
 $producer = new RdKafka\Producer($conf);
 $queue = $producer->newQueue();
-$topicName = sprintf("test_rdkafka_%s", uniqid());
+$topicName = sprintf("test_rdkafka_%s", bin2hex(random_bytes(8)));
 
 // CREATE topic with 2 partitions
 $opts = $producer->newAdminOptions(RD_KAFKA_ADMIN_OP_CREATETOPICS);
