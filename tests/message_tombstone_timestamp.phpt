@@ -9,7 +9,7 @@ require __DIR__ . '/helpers/integration-tests-check.php';
 
 $timestamp = PHP_INT_SIZE >= 8 ? (int) (microtime(true) * 1000) : 1700000000;
 $timestamps = [$timestamp, $timestamp + 456];
-$topicName = sprintf('test_rdkafka_%s', uniqid());
+$topicName = sprintf('test_rdkafka_%s', bin2hex(random_bytes(8)));
 
 $conf = new RdKafka\Conf();
 $conf->set('metadata.broker.list', getenv('TEST_KAFKA_BROKERS'));
