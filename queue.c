@@ -281,12 +281,12 @@ PHP_METHOD(RdKafka_Queue, ioEventEnable)
 
     php_stream_from_zval(stream, zstream);
 
-    // Raw writes would bypass the encryption or filters of a stream that
-    // cannot be cast to a plain descriptor. Checking without a result
-    // pointer does not flush the stream, except that plain file streams
-    // flush their stdio buffer, so they skip the check. The selectable cast
-    // still rejects filtered streams.
+    /* Raw writes would bypass the stream's filters or encryption. Checking
+     * PHP_STREAM_AS_FD without a result pointer does not flush the stream,
+     * except that plain file streams flush their stdio buffer, so they skip
+     * that check. */
     if (php_stream_is(stream, PHP_STREAM_IS_USERSPACE)
+            || php_stream_is_filtered(stream)
             || (!php_stream_is(stream, PHP_STREAM_IS_STDIO)
                 && php_stream_cast(stream, PHP_STREAM_AS_FD | PHP_STREAM_CAST_INTERNAL, NULL, 0) == FAILURE)
             || php_stream_cast(stream, PHP_STREAM_AS_FD_FOR_SELECT | PHP_STREAM_CAST_INTERNAL, (void **)&fd, 0) == FAILURE
