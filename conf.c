@@ -99,7 +99,7 @@ static void kafka_conf_free(zend_object *object) /* {{{ */
             kafka_conf_callbacks_dtor(&intern->cbs);
             break;
         case KAFKA_TOPIC_CONF:
-            if (intern->u.topic_conf && !intern->is_borrowed) {
+            if (intern->u.topic_conf) {
                 rd_kafka_topic_conf_destroy(intern->u.topic_conf);
             }
             break;
@@ -299,7 +299,11 @@ static void kafka_conf_offset_commit_cb(rd_kafka_t *rk, rd_kafka_resp_err_t err,
 
     ZVAL_ZVAL(&args[0], &cbs->zrk, 1, 0);
     ZVAL_LONG(&args[1], err);
-    kafka_topic_partition_list_to_array(&args[2], partitions);
+    if (partitions) {
+        kafka_topic_partition_list_to_array(&args[2], partitions);
+    } else {
+        array_init(&args[2]);
+    }
 
     rdkafka_call_function(&cbs->offset_commit->fci, &cbs->offset_commit->fcc, NULL, 3, args);
 
@@ -311,8 +315,14 @@ static void kafka_conf_offset_commit_cb(rd_kafka_t *rk, rd_kafka_resp_err_t err,
 static void kafka_conf_log_cb(const rd_kafka_t *rk, int level, const char *facility, const char *message)
 {
     zval args[4];
+    kafka_conf_callbacks *cbs;
 
-    kafka_conf_callbacks *cbs = (kafka_conf_callbacks*) rd_kafka_opaque(rk);
+    /* librdkafka logs without a client while loading plugins */
+    if (!rk) {
+        return;
+    }
+
+    cbs = (kafka_conf_callbacks*) rd_kafka_opaque(rk);
 
     if (!cbs->log) {
         return;
@@ -486,7 +496,7 @@ PHP_METHOD(RdKafka_Conf, get)
 /* }}} */
 
 /* {{{ proto ?TopicConf RdKafka\Conf::getDefaultTopicConf()
-   Returns the default topic conf embedded in this Conf, or null if none exists. */
+   Returns a copy of the default topic conf embedded in this Conf, or null if none exists. */
 PHP_METHOD(RdKafka_Conf, getDefaultTopicConf)
 {
     kafka_conf_object *intern;
@@ -510,8 +520,15 @@ PHP_METHOD(RdKafka_Conf, getDefaultTopicConf)
     object_init_ex(return_value, ce_kafka_topic_conf);
     topic_intern = Z_RDKAFKA_P(kafka_conf_object, return_value);
     topic_intern->type = KAFKA_TOPIC_CONF;
-    topic_intern->is_borrowed = 1;
-    topic_intern->u.topic_conf = topic_conf;
+    /* librdkafka returns the Conf's own topic conf, which callers may modify
+     * in place but which is freed with the Conf or by the next
+     * rd_kafka_conf_set_default_topic_conf(). Returning it directly would let
+     * the PHP object outlive that memory, so return a copy instead. This
+     * departs from librdkafka: changes to the copy do not reach the Conf.
+     * Holding a reference to the parent Conf (as the metadata objects do)
+     * would keep the live view, but only becomes fully safe once the
+     * deprecated setDefaultTopicConf() is removed. */
+    topic_intern->u.topic_conf = rd_kafka_topic_conf_dup(topic_conf);
 }
 /* }}} */
 
@@ -781,7 +798,7 @@ PHP_METHOD(RdKafka_Conf, setOffsetCommitCb)
 /* }}} */
 
 /* {{{ proto void RdKafka\Conf::setLogCb(mixed $callback)
-   Set offset commit callback for use with consumer groups */
+   Sets the log callback */
 PHP_METHOD(RdKafka_Conf, setLogCb)
 {
     zend_fcall_info fci;

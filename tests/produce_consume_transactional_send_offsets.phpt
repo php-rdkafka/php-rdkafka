@@ -10,9 +10,9 @@ if (!class_exists("RdKafka\\KafkaErrorException")) {
 <?php
 require __DIR__ . '/helpers/integration-tests-check.php';
 
-$sourceTopic = sprintf("test_rdkafka_%s", uniqid());
-$outputTopic = sprintf("test_rdkafka_%s", uniqid());
-$groupId     = sprintf("test_rdkafka_%s", uniqid());
+$sourceTopic = sprintf("test_rdkafka_%s", bin2hex(random_bytes(8)));
+$outputTopic = sprintf("test_rdkafka_%s", bin2hex(random_bytes(8)));
+$groupId     = sprintf("test_rdkafka_%s", bin2hex(random_bytes(8)));
 
 // Seed the source topic with 5 messages using a plain producer
 $conf = new RdKafka\Conf();
@@ -29,12 +29,15 @@ for ($i = 0; $i < 5; $i++) {
     $seedTopic->produce(0, 0, "source $i");
     $seedProducer->poll(0);
 }
-$seedProducer->flush(10000);
+$result = $seedProducer->flush(10000);
+if (RD_KAFKA_RESP_ERR_NO_ERROR !== $result) {
+    throw new Exception(rd_kafka_err2str($result), $result);
+}
 
 // Transactional producer
 $conf = new RdKafka\Conf();
 $conf->set('metadata.broker.list', getenv('TEST_KAFKA_BROKERS'));
-$conf->set('transactional.id', sprintf('test-txn-%s', uniqid()));
+$conf->set('transactional.id', sprintf('test-txn-%s', bin2hex(random_bytes(8))));
 $conf->setLogCb(function () {});
 $conf->setDrMsgCb(function ($producer, $msg) {
     if ($msg->err) {
