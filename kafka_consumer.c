@@ -140,6 +140,10 @@ PHP_METHOD(RdKafka_KafkaConsumer, __construct)
         kafka_conf_callbacks_copy(&intern->cbs, &conf_intern->cbs);
         intern->cbs.zrk = *getThis();
         rd_kafka_conf_set_opaque(conf, &intern->cbs);
+        if (intern->cbs.log) {
+            /* The PHP log callback must not run on librdkafka threads */
+            rd_kafka_conf_set(conf, "log.queue", "true", errstr, sizeof(errstr));
+        }
     }
 
     if (!has_group_id(conf)) {
@@ -826,7 +830,7 @@ PHP_METHOD(RdKafka_KafkaConsumer, queryWatermarkOffsets)
 }
 /* }}} */
 
-/* {{{ proto RdKafka\TopicPartition[] RdKafka\KafkaConsumer::pausePatitions(RdKafka\TopicPartition[] $topicPartitions)
+/* {{{ proto RdKafka\TopicPartition[] RdKafka\KafkaConsumer::pausePartitions(RdKafka\TopicPartition[] $topicPartitions)
    Pause consumption for the provided list of partitions. */
 PHP_METHOD(RdKafka_KafkaConsumer, pausePartitions)
 {
@@ -862,7 +866,7 @@ PHP_METHOD(RdKafka_KafkaConsumer, pausePartitions)
 }
 /* }}} */
 
-/* {{{ proto RdKafka\TopicPartition[] RdKafka\KafkaConsumer::resumePatitions(RdKafka\TopicPartition[] $topicPartitions)
+/* {{{ proto RdKafka\TopicPartition[] RdKafka\KafkaConsumer::resumePartitions(RdKafka\TopicPartition[] $topicPartitions)
    Resume consumption for the provided list of partitions. */
 PHP_METHOD(RdKafka_KafkaConsumer, resumePartitions)
 {
@@ -895,26 +899,6 @@ PHP_METHOD(RdKafka_KafkaConsumer, resumePartitions)
 
     kafka_topic_partition_list_to_array(return_value, topars);
     rd_kafka_topic_partition_list_destroy(topars);
-}
-/* }}} */
-
-/* {{{ proto int RdKafka::poll(int $timeout_ms)
-   Polls the provided kafka handle for events */
-PHP_METHOD(RdKafka_KafkaConsumer, poll)
-{
-    object_intern *intern;
-    zend_long timeout;
-
-    if (zend_parse_parameters(ZEND_NUM_ARGS(), "l", &timeout) == FAILURE) {
-        return;
-    }
-
-    intern = get_object(getThis());
-    if (!intern) {
-        return;
-    }
-
-    RETURN_LONG(rd_kafka_poll(intern->rk, timeout));
 }
 /* }}} */
 

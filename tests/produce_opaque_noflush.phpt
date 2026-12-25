@@ -13,7 +13,7 @@ $conf->set('metadata.broker.list', getenv('TEST_KAFKA_BROKERS'));
 
 $producer = new RdKafka\Producer($conf);
 
-$topicName = sprintf("test_rdkafka_%s", uniqid());
+$topicName = sprintf("test_rdkafka_%s", bin2hex(random_bytes(8)));
 
 $topic = $producer->newTopic($topicName);
 
