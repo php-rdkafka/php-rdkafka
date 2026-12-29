@@ -9,6 +9,12 @@ $conf = new RdKafka\Conf();
 $conf->set('group.id', 'test-group');
 var_dump($conf->get('group.id'));
 
+foreach ([511, 512, 2048] as $length) {
+    $id = str_repeat('x', $length);
+    $conf->set('client.id', $id);
+    var_dump($conf->get('client.id') === $id);
+}
+
 $conf->set('message.max.bytes', '2000000');
 var_dump($conf->get('message.max.bytes'));
 
@@ -31,6 +37,9 @@ try {
 }
 --EXPECT--
 string(10) "test-group"
+bool(true)
+bool(true)
+bool(true)
 string(7) "2000000"
 Exception: Unknown configuration property "does.not.exist"
 string(4) "5678"
