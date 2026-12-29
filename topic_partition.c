@@ -48,7 +48,7 @@ static void free_object(zend_object *object) /* {{{ */
     }
 
     if (intern->metadata) {
-        efree(intern->metadata);
+        zend_string_release(intern->metadata);
     }
 
     zend_object_std_dtor(&intern->std);
@@ -152,9 +152,7 @@ void kafka_topic_partition_list_to_array(zval *return_value, rd_kafka_topic_part
         kafka_topic_partition_init(&ztopar, topar->topic, topar->partition, topar->offset, topar->err);
         if (topar->metadata_size > 0 && topar->metadata) {
             tp_intern = Z_RDKAFKA_P(object_intern, &ztopar);
-            tp_intern->metadata = emalloc(topar->metadata_size);
-            memcpy(tp_intern->metadata, topar->metadata, topar->metadata_size);
-            tp_intern->metadata_size = topar->metadata_size;
+            tp_intern->metadata = zend_string_init(topar->metadata, topar->metadata_size, 0);
         }
         add_next_index_zval(return_value, &ztopar);
     }
@@ -195,10 +193,10 @@ rd_kafka_topic_partition_list_t * array_arg_to_kafka_topic_partition_list(int ar
 
         topar = rd_kafka_topic_partition_list_add(list, topar_intern->topic, topar_intern->partition);
         topar->offset = topar_intern->offset;
-        if (topar_intern->metadata && topar_intern->metadata_size > 0) {
-            topar->metadata = malloc(topar_intern->metadata_size);
-            memcpy(topar->metadata, topar_intern->metadata, topar_intern->metadata_size);
-            topar->metadata_size = topar_intern->metadata_size;
+        if (topar_intern->metadata && ZSTR_LEN(topar_intern->metadata) > 0) {
+            topar->metadata = malloc(ZSTR_LEN(topar_intern->metadata));
+            memcpy(topar->metadata, ZSTR_VAL(topar_intern->metadata), ZSTR_LEN(topar_intern->metadata));
+            topar->metadata_size = ZSTR_LEN(topar_intern->metadata);
         }
     }
 
@@ -396,7 +394,7 @@ PHP_METHOD(RdKafka_TopicPartition, getMetadata)
     }
 
     if (intern->metadata) {
-        RETURN_STRINGL(intern->metadata, intern->metadata_size);
+        RETURN_STR_COPY(intern->metadata);
     } else {
         RETURN_NULL();
     }
@@ -407,11 +405,10 @@ PHP_METHOD(RdKafka_TopicPartition, getMetadata)
    Sets committed offset metadata */
 PHP_METHOD(RdKafka_TopicPartition, setMetadata)
 {
-    char *metadata = NULL;
-    size_t metadata_len = 0;
+    zend_string *metadata = NULL;
     object_intern *intern;
 
-    if (zend_parse_parameters(ZEND_NUM_ARGS(), "s!", &metadata, &metadata_len) == FAILURE) {
+    if (zend_parse_parameters(ZEND_NUM_ARGS(), "S!", &metadata) == FAILURE) {
         return;
     }
 
@@ -421,16 +418,9 @@ PHP_METHOD(RdKafka_TopicPartition, setMetadata)
     }
 
     if (intern->metadata) {
-        efree(intern->metadata);
-        intern->metadata = NULL;
-        intern->metadata_size = 0;
+        zend_string_release(intern->metadata);
     }
-
-    if (metadata) {
-        intern->metadata = emalloc(metadata_len);
-        memcpy(intern->metadata, metadata, metadata_len);
-        intern->metadata_size = metadata_len;
-    }
+    intern->metadata = metadata ? zend_string_copy(metadata) : NULL;
 
     RETURN_ZVAL(getThis(), 1, 0);
 }
