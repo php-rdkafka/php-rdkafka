@@ -33,7 +33,7 @@
 
 zend_class_entry * ce_kafka_message;
 
-void kafka_message_new(zval *return_value, const rd_kafka_message_t *message, zend_string *msg_opaque)
+static void kafka_message_new_ex(zval *return_value, const rd_kafka_message_t *message, zend_string *msg_opaque, zend_string *topic_name)
 {
     object_init_ex(return_value, ce_kafka_message);
 
@@ -52,7 +52,9 @@ void kafka_message_new(zval *return_value, const rd_kafka_message_t *message, ze
 
     zend_update_property_long(NULL, Z_OBJ_P(return_value), ZEND_STRL("err"), message->err);
 
-    if (message->rkt) {
+    if (topic_name) {
+        zend_update_property_str(NULL, Z_OBJ_P(return_value), ZEND_STRL("topic_name"), topic_name);
+    } else if (message->rkt) {
         zend_update_property_string(NULL, Z_OBJ_P(return_value), ZEND_STRL("topic_name"), rd_kafka_topic_name(message->rkt));
     }
     zend_update_property_long(NULL, Z_OBJ_P(return_value), ZEND_STRL("partition"), message->partition);
@@ -66,10 +68,11 @@ void kafka_message_new(zval *return_value, const rd_kafka_message_t *message, ze
     }
     zend_update_property_long(NULL, Z_OBJ_P(return_value), ZEND_STRL("offset"), message->offset);
 
-    array_init(&headers_array);
+    ZVAL_EMPTY_ARRAY(&headers_array);
     if (message->err == RD_KAFKA_RESP_ERR_NO_ERROR) {
         rd_kafka_message_headers(message, &message_headers);
-        if (message_headers != NULL) {
+        if (message_headers != NULL && rd_kafka_header_cnt(message_headers) > 0) {
+            array_init(&headers_array);
             for (i = 0; i < rd_kafka_header_cnt(message_headers); i++) {
                 header_response = rd_kafka_header_get_all(message_headers, i, &header_name, &header_value, &header_size);
                 if (header_response != RD_KAFKA_RESP_ERR_NO_ERROR) {
@@ -87,19 +90,34 @@ void kafka_message_new(zval *return_value, const rd_kafka_message_t *message, ze
     }
 }
 
+void kafka_message_new(zval *return_value, const rd_kafka_message_t *message, zend_string *msg_opaque)
+{
+    kafka_message_new_ex(return_value, message, msg_opaque, NULL);
+}
+
 void kafka_message_list_to_array(zval *return_value, rd_kafka_message_t **messages, long size) /* {{{ */
 {
     rd_kafka_message_t *msg;
+    zend_string *topic_name = NULL;
     zval zmsg;
     int i;
 
     array_init_size(return_value, size);
 
+    if (size > 1 && messages[0]->rkt) {
+        const char *name = rd_kafka_topic_name(messages[0]->rkt);
+        topic_name = zend_string_init(name, strlen(name), 0);
+    }
+
     for (i = 0; i < size; i++) {
         msg = messages[i];
         ZVAL_NULL(&zmsg);
-        kafka_message_new(&zmsg, msg, NULL);
+        kafka_message_new_ex(&zmsg, msg, NULL, msg->rkt == messages[0]->rkt ? topic_name : NULL);
         add_next_index_zval(return_value, &zmsg);
+    }
+
+    if (topic_name) {
+        zend_string_release(topic_name);
     }
 } /* }}} */
 
