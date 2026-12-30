@@ -31,6 +31,25 @@
 #include "message.h"
 #include "message_arginfo.h"
 
+static struct {
+    uint32_t err, partition, timestamp, payload, len, key, offset, opaque;
+} message_offsets;
+
+static uint32_t message_property_offset(zend_class_entry *ce, const char *name, size_t len)
+{
+    zend_property_info *info = zend_hash_str_find_ptr(&ce->properties_info, name, len);
+    return info->offset;
+}
+
+/* Only used on a fresh RdKafka\Message with null or uninitialized defaults. */
+static zend_always_inline zval *message_property(zend_object *object, uint32_t offset)
+{
+    zval *property = OBJ_PROP(object, offset);
+    ZEND_ASSERT(Z_TYPE_P(property) == IS_UNDEF || Z_TYPE_P(property) == IS_NULL);
+    Z_PROP_FLAG_P(property) = 0;
+    return property;
+}
+
 zend_class_entry * ce_kafka_message;
 
 void kafka_message_new(zval *return_value, const rd_kafka_message_t *message, zend_string *msg_opaque)
@@ -49,22 +68,23 @@ void kafka_message_new(zval *return_value, const rd_kafka_message_t *message, ze
     const void *header_value = NULL;
     size_t header_size = 0;
     size_t i;
+    zend_object *object = Z_OBJ_P(return_value);
 
-    zend_update_property_long(NULL, Z_OBJ_P(return_value), ZEND_STRL("err"), message->err);
+    ZVAL_LONG(message_property(object, message_offsets.err), message->err);
 
     if (message->rkt) {
         zend_update_property_string(NULL, Z_OBJ_P(return_value), ZEND_STRL("topic_name"), rd_kafka_topic_name(message->rkt));
     }
-    zend_update_property_long(NULL, Z_OBJ_P(return_value), ZEND_STRL("partition"), message->partition);
+    ZVAL_LONG(message_property(object, message_offsets.partition), message->partition);
     if (message->payload) {
-        zend_update_property_long(NULL, Z_OBJ_P(return_value), ZEND_STRL("timestamp"), timestamp);
-        zend_update_property_stringl(NULL, Z_OBJ_P(return_value), ZEND_STRL("payload"), message->payload, message->len);
-        zend_update_property_long(NULL, Z_OBJ_P(return_value), ZEND_STRL("len"), message->len);
+        ZVAL_LONG(message_property(object, message_offsets.timestamp), timestamp);
+        ZVAL_STRINGL(message_property(object, message_offsets.payload), message->payload, message->len);
+        ZVAL_LONG(message_property(object, message_offsets.len), message->len);
     }
     if (message->key) {
-        zend_update_property_stringl(NULL, Z_OBJ_P(return_value), ZEND_STRL("key"), message->key, message->key_len);
+        ZVAL_STRINGL(message_property(object, message_offsets.key), message->key, message->key_len);
     }
-    zend_update_property_long(NULL, Z_OBJ_P(return_value), ZEND_STRL("offset"), message->offset);
+    ZVAL_LONG(message_property(object, message_offsets.offset), message->offset);
 
     array_init(&headers_array);
     if (message->err == RD_KAFKA_RESP_ERR_NO_ERROR) {
@@ -83,7 +103,7 @@ void kafka_message_new(zval *return_value, const rd_kafka_message_t *message, ze
     zval_ptr_dtor(&headers_array);
 
     if (msg_opaque != NULL) {
-        zend_update_property_str(NULL, Z_OBJ_P(return_value), ZEND_STRL("opaque"), msg_opaque);
+        ZVAL_STR_COPY(message_property(object, message_offsets.opaque), msg_opaque);
     }
 }
 
@@ -141,4 +161,15 @@ PHP_METHOD(RdKafka_Message, errstr)
 
 void kafka_message_minit(INIT_FUNC_ARGS) { /* {{{ */
     ce_kafka_message = register_class_RdKafka_Message();
+
+#define CACHE_OFFSET(name) message_offsets.name = message_property_offset(ce_kafka_message, ZEND_STRL(#name))
+    CACHE_OFFSET(err);
+    CACHE_OFFSET(partition);
+    CACHE_OFFSET(timestamp);
+    CACHE_OFFSET(payload);
+    CACHE_OFFSET(len);
+    CACHE_OFFSET(key);
+    CACHE_OFFSET(offset);
+    CACHE_OFFSET(opaque);
+#undef CACHE_OFFSET
 } /* }}} */
