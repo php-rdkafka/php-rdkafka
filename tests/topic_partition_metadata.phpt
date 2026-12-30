@@ -21,6 +21,11 @@ $tp->setMetadata("\x00\x01\x02\x03");
 var_dump(strlen($tp->getMetadata()));
 var_dump($tp->getMetadata() === "\x00\x01\x02\x03");
 
+// Retained metadata must be independent of later writes.
+$saved = $tp->getMetadata();
+$tp->setMetadata('');
+var_dump($tp->getMetadata(), bin2hex($saved));
+
 // clear with null
 $tp->setMetadata(null);
 var_dump($tp->getMetadata());
@@ -30,4 +35,6 @@ bool(true)
 string(11) "my-metadata"
 int(4)
 bool(true)
+string(0) ""
+string(8) "00010203"
 NULL
