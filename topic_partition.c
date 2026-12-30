@@ -44,7 +44,7 @@ static void free_object(zend_object *object) /* {{{ */
     object_intern *intern = php_kafka_from_obj(object_intern, object);
 
     if (intern->topic) {
-        efree(intern->topic);
+        zend_string_release(intern->topic);
     }
 
     if (intern->metadata) {
@@ -104,7 +104,7 @@ static HashTable *get_debug_info(zend_object *object, int *is_temp) /* {{{ */
     }
 
     if (intern->topic) {
-        add_assoc_string(&ary, "topic", intern->topic);
+        add_assoc_str(&ary, "topic", zend_string_copy(intern->topic));
     } else {
         add_assoc_null(&ary, "topic");
     }
@@ -117,19 +117,28 @@ static HashTable *get_debug_info(zend_object *object, int *is_temp) /* {{{ */
 }
 /* }}} */
 
-void kafka_topic_partition_init(zval *zobj, char * topic, int32_t partition, int64_t offset, rd_kafka_resp_err_t err) /* {{{ */
+static zend_string *copy_topic_name(zend_string *topic)
+{
+    /* Preserve the C string semantics of topic names containing a NUL. */
+    size_t len = strlen(ZSTR_VAL(topic));
+    return len == ZSTR_LEN(topic) ? zend_string_copy(topic) : zend_string_init(ZSTR_VAL(topic), len, 0);
+}
+
+/* Takes ownership of one reference to topic. */
+static void kafka_topic_partition_init(zval *zobj, zend_string *topic, int32_t partition, int64_t offset, rd_kafka_resp_err_t err) /* {{{ */
 {
     object_intern *intern;
 
     intern = Z_RDKAFKA_P(object_intern, zobj);
     if (!intern) {
+        zend_string_release(topic);
         return;
     }
 
     if (intern->topic) {
-        efree(intern->topic);
+        zend_string_release(intern->topic);
     }
-    intern->topic = estrdup(topic);
+    intern->topic = topic;
 
     intern->partition = partition;
     intern->offset = offset;
@@ -140,6 +149,7 @@ void kafka_topic_partition_list_to_array(zval *return_value, rd_kafka_topic_part
 {
     rd_kafka_topic_partition_t *topar;
     zval ztopar;
+    zend_string *last_topic = NULL;
     int i;
 
     array_init_size(return_value, list->cnt);
@@ -149,7 +159,13 @@ void kafka_topic_partition_list_to_array(zval *return_value, rd_kafka_topic_part
         topar = &list->elems[i];
         ZVAL_NULL(&ztopar);
         object_init_ex(&ztopar, ce_kafka_topic_partition);
-        kafka_topic_partition_init(&ztopar, topar->topic, topar->partition, topar->offset, topar->err);
+        /* The preceding partition in return_value keeps last_topic alive. */
+        if (last_topic && strcmp(ZSTR_VAL(last_topic), topar->topic) == 0) {
+            zend_string_addref(last_topic);
+        } else {
+            last_topic = zend_string_init(topar->topic, strlen(topar->topic), 0);
+        }
+        kafka_topic_partition_init(&ztopar, last_topic, topar->partition, topar->offset, topar->err);
         if (topar->metadata_size > 0 && topar->metadata) {
             tp_intern = Z_RDKAFKA_P(object_intern, &ztopar);
             tp_intern->metadata = zend_string_init(topar->metadata, topar->metadata_size, 0);
@@ -191,7 +207,7 @@ rd_kafka_topic_partition_list_t * array_arg_to_kafka_topic_partition_list(int ar
             return NULL;
         }
 
-        topar = rd_kafka_topic_partition_list_add(list, topar_intern->topic, topar_intern->partition);
+        topar = rd_kafka_topic_partition_list_add(list, ZSTR_VAL(topar_intern->topic), topar_intern->partition);
         topar->offset = topar_intern->offset;
         if (topar_intern->metadata && ZSTR_LEN(topar_intern->metadata) > 0) {
             topar->metadata = malloc(ZSTR_LEN(topar_intern->metadata));
@@ -208,20 +224,19 @@ rd_kafka_topic_partition_list_t * array_arg_to_kafka_topic_partition_list(int ar
    Constructor */
 PHP_METHOD(RdKafka_TopicPartition, __construct)
 {
-    char *topic;
-    size_t topic_len;
+    zend_string *topic;
     zend_long partition;
     zend_long offset = 0;
     zend_error_handling error_handling;
 
     zend_replace_error_handling(EH_THROW, spl_ce_InvalidArgumentException, &error_handling);
 
-    if (zend_parse_parameters(ZEND_NUM_ARGS(), "sl|l", &topic, &topic_len, &partition, &offset) == FAILURE) {
+    if (zend_parse_parameters(ZEND_NUM_ARGS(), "Sl|l", &topic, &partition, &offset) == FAILURE) {
         zend_restore_error_handling(&error_handling);
         return;
     }
 
-    kafka_topic_partition_init(getThis(), topic, partition, offset, RD_KAFKA_RESP_ERR_NO_ERROR);
+    kafka_topic_partition_init(getThis(), copy_topic_name(topic), partition, offset, RD_KAFKA_RESP_ERR_NO_ERROR);
 
     zend_restore_error_handling(&error_handling);
 }
@@ -243,7 +258,7 @@ PHP_METHOD(RdKafka_TopicPartition, getTopic)
     }
 
     if (intern->topic) {
-        RETURN_STRING(intern->topic);
+        RETURN_STR_COPY(intern->topic);
     } else {
         RETURN_NULL();
     }
@@ -254,11 +269,10 @@ PHP_METHOD(RdKafka_TopicPartition, getTopic)
    Sets topic name */
 PHP_METHOD(RdKafka_TopicPartition, setTopic)
 {
-    char * topic;
-    size_t topic_len;
+    zend_string *topic;
     object_intern *intern;
 
-    if (zend_parse_parameters(ZEND_NUM_ARGS(), "s", &topic, &topic_len) == FAILURE) {
+    if (zend_parse_parameters(ZEND_NUM_ARGS(), "S", &topic) == FAILURE) {
         return;
     }
 
@@ -267,11 +281,11 @@ PHP_METHOD(RdKafka_TopicPartition, setTopic)
         return;
     }
 
+    topic = copy_topic_name(topic);
     if (intern->topic) {
-        efree(intern->topic);
+        zend_string_release(intern->topic);
     }
-
-    intern->topic = estrdup(topic);
+    intern->topic = topic;
 
     RETURN_ZVAL(getThis(), 1, 0);
 }
