@@ -12,22 +12,36 @@ $producer = new RdKafka\Producer($conf);
 $topic = $producer->newTopic($name);
 $topic->produce(0, 0, 'a');
 $topic->produce(0, 0, 'b');
-$topic->producev(0, 0, 'c', null, ['id' => '3']);
+$headers = [
+    ['id' => '3', 'trace' => 'abc'],
+    ['id' => '4', 'trace' => "a\0b"],
+    ['trace' => 'xyz', 'id' => '5'],
+    ['ID' => '6', 'trace' => '', 'extra' => 'value'],
+];
+foreach ($headers as $map) {
+    $topic->producev(0, 0, 'event', null, $map);
+}
 $producer->flush(10000);
 
 $consumer = new RdKafka\Consumer($conf);
 $input = $consumer->newTopic($name);
 $input->consumeStart(0, RD_KAFKA_OFFSET_BEGINNING);
-$messages = $input->consumeBatch(0, 10000, 3);
+$messages = $input->consumeBatch(0, 10000, 2 + count($headers));
 $input->consumeStop(0);
 $messages[0]->topic_name[0] = 'X';
 $messages[0]->headers['id'] = '1';
-var_dump($messages[1]->topic_name === $name, $messages[1]->headers, $messages[2]->headers);
+var_dump($messages[1]->topic_name === $name, $messages[1]->headers);
+var_dump($messages[2]->headers === $headers[0]);
+$messages[2]->headers['id'] = 'changed';
+unset($messages[2]);
+foreach ([3, 4, 5] as $i) {
+    var_dump($messages[$i]->headers === $headers[$i - 2]);
+}
 --EXPECT--
 bool(true)
 array(0) {
 }
-array(1) {
-  ["id"]=>
-  string(1) "3"
-}
+bool(true)
+bool(true)
+bool(true)
+bool(true)
